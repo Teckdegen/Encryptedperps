@@ -1,0 +1,92 @@
+{
+  "chainId": 4663,
+  "network": "robinhood",
+  "deployedAt": "2026-10-16T22:02:20.281Z",
+  "deployer": "0x6DB2201305d4caE674B56aC691C994B45DF2C782",
+  "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "usdgKind": "PaxosUSDG",
+  "fees": {
+    "tradeFeeBps": 50,
+    "stakerShareBps": 5000,
+    "settlementBountyUsdg": "1",
+    "feeRecipient": "0x8AEA7D1e036b569b51F68261E2a4311c63e82466"
+  },
+  "contracts": {
+    "fixedPointMathU": "0x76c97fa5Fd734E67FeB22D6CC56AB8bDE8991103",
+    "lazyMulSegmentTree": "0x2462224E381547fA71e28952Be98f7b5a9dC124F",
+    "clmsrPosition": "0xEDB9793eD575e4766Bb8053646e724f36d915c22",
+    "clmsrMarketCore": "0x24CEdC25Ce077e7220568eA8c730e3328e9fEbF8",
+    "clmsrMarketManager": "0x6743f873a71b138Ff54398A2B4aCbA2ee238C48E",
+    "chainlinkSettler": "0x9B93ea79C57439b31B927b5454eBb281c1D02829",
+    "cashSessionLens": "0x166B5Dd9D113fd58e301f075957FEcC00dbAC6Fd",
+    "percentFeePolicy50bps": "0x2c21cF046778724B29A5D9055524ae3116BF65D4",
+    "protocolFeeRouter": "0x8AEA7D1e036b569b51F68261E2a4311c63e82466",
+    "stakingRewards": "0x69a2ec0476c5E9764621f9CBF01d6cd1a21F7ca8",
+    "monToken": "0xb688c08483c7d5261f04adc4ea66da1903c82587"
+  },
+  "session": {
+    "monday": {
+      "year": 2026,
+      "month": 10,
+      "day": 19
+    },
+    "startTimestamp": "1792188074",
+    "endTimestamp": "1792785600",
+    "settlementTimestamp": "1792785601",
+    "cashWeekMondayStart": "1792416600"
+  },
+  "markets": {
+    "NVDA": {
+      "marketId": "1",
+      "minTick": "206",
+      "maxTick": "223",
+      "markDollar": "214",
+      "txHash": "0x44283d26bafda72cd9c1d9830b789c035837eddc45c140803f8ab5e8d46b5abb",
+      "feePolicy": "0x2c21cF046778724B29A5D9055524ae3116BF65D4",
+      "feed": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+      "stockToken": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"
+    },
+    "AAPL": {
+      "marketId": "2",
+      "minTick": "335",
+      "maxTick": "352",
+      "markDollar": "343",
+      "txHash": "0x7ca1f1009f761173839065d306360afaee62590ec7b48257c793816bef1c6d87",
+      "feePolicy": "0x2c21cF046778724B29A5D9055524ae3116BF65D4",
+      "feed": "0x6B22A786bAa607d76728168703a39Ea9C99f2cD0",
+      "stockToken": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9"
+    },
+    "TSLA": {
+      "marketId": "3",
+      "minTick": "346",
+      "maxTick": "363",
+      "markDollar": "354",
+      "txHash": "0x38e4ca54c155e74186f9523fdeb4ad46a32ee099c70458152ed605ed7278df50",
+      "feePolicy": "0x2c21cF046778724B29A5D9055524ae3116BF65D4",
+      "feed": "0x4A1166a659A55625345e9515b32adECea5547C38",
+      "stockToken": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d"
+    },
+    "MSFT": {
+      "marketId": "4",
+      "minTick": "521",
+      "maxTick": "538",
+      "markDollar": "529",
+      "txHash": "0x6fe743dd5850a2542800c9398e6441fb8472c3d5056e0f65378a671b1e8aa7d2",
+      "feePolicy": "0x2c21cF046778724B29A5D9055524ae3116BF65D4",
+      "feed": "0x45C3C877C15E6BA2EBB19eA114Ea508d14C1Af2E",
+      "stockToken": "0xe93237C50D904957Cf27E7B1133b510C669c2e74"
+    },
+    "AMZN": {
+      "marketId": "5",
+      "minTick": "242",
+      "maxTick": "259",
+      "markDollar": "250",
+      "txHash": "0x479cb189c51ac254ccece7e4cdc9a50c4b1461b2f47cf20582c5d147d10035de",
+      "feePolicy": "0x2c21cF046778724B29A5D9055524ae3116BF65D4",
+      "feed": "0xD5a1508ceD74c084eBf3cBe853e2C968fB2a651C",
+      "stockToken": "0x12f190a9F9d7D37a250758b26824B97CE941bF54"
+    }
+  },
+  "notes": "Robinhood mainnet. Real USDG + Chainlink. $MON staking live \u2014 0.5% trade fee \u2192 ProtocolFeeRouter (50% stakers / 50% treasury). \u03b1=250.",
+  "stakingDeployedAt": "2026-10-17T16:22:03.319Z"
+}

@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log*
+.next
+.out
+.build
+.cache
+.git
+.vercel
+.env
+.env.*
+!.env.example
+*.md
+tmp-*
+.DS_Store

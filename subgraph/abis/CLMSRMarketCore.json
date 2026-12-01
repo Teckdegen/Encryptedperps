@@ -1,0 +1,2862 @@
+{
+  "_format": "hh-sol-artifact-1",
+  "contractName": "CLMSRMarketCore",
+  "sourceName": "contracts/core/CLMSRMarketCore.sol",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "target",
+          "type": "address"
+        }
+      ],
+      "name": "AddressEmptyCode",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "AffectedSumZero",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ArrayLengthMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "requested",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "maxAllowed",
+          "type": "uint32"
+        }
+      ],
+      "name": "BinCountExceedsLimit",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "bin",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "numBins",
+          "type": "uint32"
+        }
+      ],
+      "name": "BinOutOfBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "required",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maxAllowed",
+          "type": "uint256"
+        }
+      ],
+      "name": "ChunkLimitExceeded",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maxAllowed",
+          "type": "uint256"
+        }
+      ],
+      "name": "CostExceedsMaximum",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "implementation",
+          "type": "address"
+        }
+      ],
+      "name": "ERC1967InvalidImplementation",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ERC1967NonPayable",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "EnforcedPause",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ExpectedPause",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "FactorOutOfBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "FailedCall",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "fee",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "baseAmount",
+          "type": "uint256"
+        }
+      ],
+      "name": "FeeExceedsBase",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "IncompleteChunkProcessing",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "index",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "size",
+          "type": "uint32"
+        }
+      ],
+      "name": "IndexOutOfBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "required",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "available",
+          "type": "uint256"
+        }
+      ],
+      "name": "InsufficientBalance",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint128",
+          "name": "want",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "have",
+          "type": "uint128"
+        }
+      ],
+      "name": "InsufficientPositionQuantity",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "factor",
+          "type": "uint256"
+        }
+      ],
+      "name": "InvalidFactor",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "policy",
+          "type": "address"
+        }
+      ],
+      "name": "InvalidFeePolicy",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidInitialization",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidLiquidityParameter",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "minTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "maxTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "tickSpacing",
+          "type": "int256"
+        }
+      ],
+      "name": "InvalidMarketParameters",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint128",
+          "name": "qty",
+          "type": "uint128"
+        }
+      ],
+      "name": "InvalidQuantity",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "lo",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "hi",
+          "type": "uint32"
+        }
+      ],
+      "name": "InvalidRange",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "lowerBin",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "upperBin",
+          "type": "uint32"
+        }
+      ],
+      "name": "InvalidRangeBins",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "ranges",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maxAllowed",
+          "type": "uint256"
+        }
+      ],
+      "name": "InvalidRangeCount",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "tick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "minTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "maxTick",
+          "type": "int256"
+        }
+      ],
+      "name": "InvalidTick",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "lowerTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "upperTick",
+          "type": "int256"
+        }
+      ],
+      "name": "InvalidTickRange",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "tick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "tickSpacing",
+          "type": "int256"
+        }
+      ],
+      "name": "InvalidTickSpacing",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidTimeRange",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint8",
+          "name": "provided",
+          "type": "uint8"
+        },
+        {
+          "internalType": "uint8",
+          "name": "expected",
+          "type": "uint8"
+        }
+      ],
+      "name": "InvalidTokenDecimals",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "LazyFactorOverflow",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ManagerNotSet",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketAlreadyExists",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketAlreadySettled",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketExpired",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketNotActive",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketNotFound",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketNotSettled",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketNotStarted",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MathMulOverflow",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoChunkProgress",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "beforeSum",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "afterSum",
+          "type": "uint256"
+        }
+      ],
+      "name": "NonIncreasingSum",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotInitializing",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableInvalidOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableUnauthorizedAccount",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        }
+      ],
+      "name": "PositionNotFound",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minProceeds",
+          "type": "uint256"
+        }
+      ],
+      "name": "ProceedsBelowMinimum",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "QuantityOverflow",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "bin",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint32",
+          "name": "numBins",
+          "type": "uint32"
+        }
+      ],
+      "name": "RangeBinOutOfBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "lowerBin",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "upperBin",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "numBins",
+          "type": "uint32"
+        }
+      ],
+      "name": "RangeBinsOutOfBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ReentrancyGuardReentrantCall",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "remaining",
+          "type": "uint256"
+        }
+      ],
+      "name": "ResidualQuantity",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        }
+      ],
+      "name": "SafeERC20FailedOperation",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "requiredTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "currentTimestamp",
+          "type": "uint64"
+        }
+      ],
+      "name": "SettlementTooEarly",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "SumAfterZero",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "TreeAlreadyInitialized",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "TreeNotInitialized",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "TreeSizeTooLarge",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "TreeSizeZero",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UUPSUnauthorizedCallContext",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "slot",
+          "type": "bytes32"
+        }
+      ],
+      "name": "UUPSUnsupportedProxiableUUID",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "UnauthorizedCaller",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroAddress",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroLimit",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "by",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "name": "EmergencyPaused",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "by",
+          "type": "address"
+        }
+      ],
+      "name": "EmergencyUnpaused",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "oldRecipient",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "FeeRecipientUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "version",
+          "type": "uint64"
+        }
+      ],
+      "name": "Initialized",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "oldManager",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newManager",
+          "type": "address"
+        }
+      ],
+      "name": "ManagerUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "isActive",
+          "type": "bool"
+        }
+      ],
+      "name": "MarketActivationUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "startTimestamp",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "endTimestamp",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "minTick",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "maxTick",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "tickSpacing",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "numBins",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "liquidityParameter",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketCreated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "oldPolicy",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newPolicy",
+          "type": "address"
+        }
+      ],
+      "name": "MarketFeePolicySet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketReopened",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "settlementTick",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketSettled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "settlementValue",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketSettlementValueSubmitted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "newStartTimestamp",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "newEndTimestamp",
+          "type": "uint64"
+        }
+      ],
+      "name": "MarketTimingUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "Paused",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "payout",
+          "type": "uint256"
+        }
+      ],
+      "name": "PositionClaimed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "name": "PositionClosed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "sellQuantity",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "newQuantity",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "name": "PositionDecreased",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "from",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "to",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "done",
+          "type": "bool"
+        }
+      ],
+      "name": "PositionEventsProgress",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "additionalQuantity",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "newQuantity",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        }
+      ],
+      "name": "PositionIncreased",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "lowerTick",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "upperTick",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "quantity",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        }
+      ],
+      "name": "PositionOpened",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "payout",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "isWin",
+          "type": "bool"
+        }
+      ],
+      "name": "PositionSettled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "int256",
+          "name": "lo",
+          "type": "int256"
+        },
+        {
+          "indexed": true,
+          "internalType": "int256",
+          "name": "hi",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "factor",
+          "type": "uint256"
+        }
+      ],
+      "name": "RangeFactorApplied",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "operationCount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "context",
+          "type": "bytes32"
+        }
+      ],
+      "name": "RangeFactorBatchApplied",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "settlementTimestamp",
+          "type": "uint64"
+        }
+      ],
+      "name": "SettlementTimestampUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "trader",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "isBuy",
+          "type": "bool"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "baseAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "feeAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "policy",
+          "type": "address"
+        }
+      ],
+      "name": "TradeFeeCharged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "Unpaused",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "implementation",
+          "type": "address"
+        }
+      ],
+      "name": "Upgraded",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_LIQUIDITY_PARAMETER",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_TICK_COUNT",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MIN_LIQUIDITY_PARAMETER",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "UPGRADE_INTERFACE_VERSION",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "_nextMarketId",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lo",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "hi",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "factor",
+          "type": "uint256"
+        }
+      ],
+      "name": "applyRangeFactor",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256[]",
+          "name": "lowers",
+          "type": "int256[]"
+        },
+        {
+          "internalType": "int256[]",
+          "name": "uppers",
+          "type": "int256[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "factors",
+          "type": "uint256[]"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "context",
+          "type": "bytes32"
+        }
+      ],
+      "name": "applyRangeFactorBatch",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        }
+      ],
+      "name": "calculateClaimAmount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        }
+      ],
+      "name": "calculateCloseProceeds",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "sellQuantity",
+          "type": "uint128"
+        }
+      ],
+      "name": "calculateDecreaseProceeds",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "additionalQuantity",
+          "type": "uint128"
+        }
+      ],
+      "name": "calculateIncreaseCost",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lowerTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "upperTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "quantity",
+          "type": "uint128"
+        }
+      ],
+      "name": "calculateOpenCost",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lowerTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "upperTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        }
+      ],
+      "name": "calculateQuantityFromCost",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "quantity",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        }
+      ],
+      "name": "claimPayout",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "payout",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minProceeds",
+          "type": "uint256"
+        }
+      ],
+      "name": "closePosition",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "minTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "maxTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "tickSpacing",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint64",
+          "name": "startTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "endTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "settlementTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint256",
+          "name": "liquidityParameter",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "feePolicy",
+          "type": "address"
+        }
+      ],
+      "name": "createMarket",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "sellQuantity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minProceeds",
+          "type": "uint256"
+        }
+      ],
+      "name": "decreasePosition",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "newQuantity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "deprecatedFeePolicy",
+      "outputs": [
+        {
+          "internalType": "contract ICLMSRFeePolicy",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "limit",
+          "type": "uint256"
+        }
+      ],
+      "name": "emitPositionSettledBatch",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "feeRecipient",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getFeeRecipient",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getMarket",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bool",
+              "name": "isActive",
+              "type": "bool"
+            },
+            {
+              "internalType": "bool",
+              "name": "settled",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint64",
+              "name": "startTimestamp",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "endTimestamp",
+              "type": "uint64"
+            },
+            {
+              "internalType": "int256",
+              "name": "settlementTick",
+              "type": "int256"
+            },
+            {
+              "internalType": "int256",
+              "name": "minTick",
+              "type": "int256"
+            },
+            {
+              "internalType": "int256",
+              "name": "maxTick",
+              "type": "int256"
+            },
+            {
+              "internalType": "int256",
+              "name": "tickSpacing",
+              "type": "int256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "numBins",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "liquidityParameter",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "positionEventsCursor",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bool",
+              "name": "positionEventsEmitted",
+              "type": "bool"
+            },
+            {
+              "internalType": "int256",
+              "name": "settlementValue",
+              "type": "int256"
+            },
+            {
+              "internalType": "uint64",
+              "name": "settlementTimestamp",
+              "type": "uint64"
+            },
+            {
+              "internalType": "address",
+              "name": "feePolicy",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct ICLMSRMarketCore.Market",
+          "name": "market",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getMarketFeePolicy",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getPaymentToken",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getPositionContract",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lo",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "hi",
+          "type": "int256"
+        }
+      ],
+      "name": "getRangeSum",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "sum",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "additionalQuantity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maxCost",
+          "type": "uint256"
+        }
+      ],
+      "name": "increasePosition",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "newQuantity",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_paymentToken",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "_positionContract",
+          "type": "address"
+        }
+      ],
+      "name": "initialize",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "isPaused",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "manager",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "marketTrees",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "root",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "nextIndex",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "size",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "cachedRootSum",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "markets",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "isActive",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "settled",
+          "type": "bool"
+        },
+        {
+          "internalType": "uint64",
+          "name": "startTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "endTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "int256",
+          "name": "settlementTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "minTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "maxTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "tickSpacing",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint32",
+          "name": "numBins",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "liquidityParameter",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint32",
+          "name": "positionEventsCursor",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bool",
+          "name": "positionEventsEmitted",
+          "type": "bool"
+        },
+        {
+          "internalType": "int256",
+          "name": "settlementValue",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint64",
+          "name": "settlementTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "address",
+          "name": "feePolicy",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lowerTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "upperTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "quantity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maxCost",
+          "type": "uint256"
+        }
+      ],
+      "name": "openPosition",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "name": "pause",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "paused",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "paymentToken",
+      "outputs": [
+        {
+          "internalType": "contract IERC20",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "positionContract",
+      "outputs": [
+        {
+          "internalType": "contract ICLMSRPosition",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "positionSettledEmitted",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lowerTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "upperTick",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "quantity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "cost",
+          "type": "uint256"
+        }
+      ],
+      "name": "previewOpenFee",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "positionId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "sellQuantity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "proceeds",
+          "type": "uint256"
+        }
+      ],
+      "name": "previewSellFee",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "lo",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "hi",
+          "type": "int256"
+        }
+      ],
+      "name": "propagateLazy",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "sum",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "proxiableUUID",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        }
+      ],
+      "name": "reopenMarket",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "setFeeRecipient",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newManager",
+          "type": "address"
+        }
+      ],
+      "name": "setManager",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bool",
+          "name": "active",
+          "type": "bool"
+        }
+      ],
+      "name": "setMarketActive",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "newPolicy",
+          "type": "address"
+        }
+      ],
+      "name": "setMarketFeePolicy",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int256",
+          "name": "settlementValue",
+          "type": "int256"
+        }
+      ],
+      "name": "settleMarket",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "unpause",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "marketId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint64",
+          "name": "newStartTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "newEndTimestamp",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "newSettlementTimestamp",
+          "type": "uint64"
+        }
+      ],
+      "name": "updateMarketTiming",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newImplementation",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "upgradeToAndCall",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0806040523460295730608052615f03908161002e823960805181818161265301526126f70152f35b5f80fdfe6101006040526004361015610012575f80fd5b5f5f3560e01c8063070ab8c91461320257806309f28be614610c2d57806313b6eb09146131e357806316ae2866146131c35780631d49df57146131735780632d6ce61d14612ed65780632ed6665014612eb45780633013ce2914610d085780633d65117b14612e0f5780633f4ba83a14612d6a578063449a038814612cf257806344a1a58e14612bd657806346904840146128f8578063481c6a7514612bad578063485cc955146129215780634ccb20c0146128f85780634cd31c271461289d5780634f1ef286146126a757806352d1902d14612640578063573add03146123f75780635c975abb14610fd35780636084fa031461206257806362a626aa14612044578063692c3fc714611fef5780636c1155a114611fbd5780636da6635514611ecc578063715018a614611e635780637404d95714611e45578063793347981461165c5780637ed54782146115b6578063855e2368146115875780638a69614e146113425780638da5cb5b1461130d578063974f1d2f146112e45780639bbafcc3146112c95780639fc46ecb14611214578063a73c9c9b14611178578063ad3cb1cc14611133578063aea61556146110fb578063b1283e7714611002578063b187bd2614610fd3578063b762d83414610f89578063bcb1732214610f64578063c9ac6b3114610e87578063cfb51cf914610e5e578063d0ebdbe714610d9e578063d382bcc514610d2f578063d41c3a6514610d08578063d68b88c914610cc0578063e74b981b14610c56578063e9eb3ba514610c2d578063eb44fdd314610aa0578063f0b7f3b11461029c5763f2fde38b1461026d575f80fd5b3461029957602036600319011261029957610296610289613390565b610291613de6565b613d75565b80f35b80fd5b5034610299576102ab36613582565b6102b7959493956140ec565b6102bf614113565b6102d4826001600160801b0381161515613d26565b5f848152600260205260409020600581015490929061030190869063ffffffff1615156135b4565b6135b4565b825460ff811615610a91576001600160401b038160101c164210610a825760501c6001600160401b03164211610a735761034361033d846135ce565b88613e19565b61035561034f846135ce565b85613e19565b6103638488818113156136a8565b6103718488818114156136a8565b610394848861038e61038382846136c6565b6004880154906136f2565b156136a8565b64e8d4a510006001600160801b03821602936103ba6103b586838b8a615003565b615d49565b946103e06103cc8785858d8c3361497e565b946103d78689613d4a565b81811115613d57565b6103ea86336154ba565b83610a53575b600685015490878952600260205261041461040d60408b206135ce565b848c613eb6565b906080529061042283615592565b808211610780575073__$cbaf8988f3c8d5491808e1d52afb16035a$__92604051916316cf339960e21b835260048301526024820152602081604481865af48015610775578a90610742575b6020915060246040518095819363ec6e92cd60e01b835260048301525af49182156106dd57899261070e575b50662386f26fc10000821015806106fb575b156106ec5773__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90888a52600360205260408a20823b156106e8576040516330f27d1f60e01b8152608051600482019290925263ffffffff91821660248201529116604482015260648101839052908990829060849082905af480156106dd57899493928b928a926106b7575b50905f516020615e175f395f51905f526020859493604051908152a45b602060015460018060a01b031660a48b6040519b8c9384926330906fad60e21b84523360048501528d602485015260448401528660648401526001600160801b03881660848401525af19788156106ac578398610663575b50956020986001600160801b038297969594938a996040519384528c840152166040820152856060820152877fc33c3b4ea19b40f02901978a93e787a0caa1d6fd23dfa228ae891fe96867e17160803393a481610614575b878660015f516020615e975f395f51905f5255604051908152f35b506009919091015460408051600181526020810194909452838101929092526001600160a01b03911c16606082015233905f516020615ed75f395f51905f5290608090a4805f808080806105f9565b9096959493929197506020813d6020116106a4575b816106856020938361341e565b810103126106a05751969495939492939192909160206105a1565b5f80fd5b3d9150610678565b6040513d85823e3d90fd5b8693506106c99250959093949561341e565b6106d9579088878994935f61052c565b8780fd5b6040513d8b823e3d90fd5b8a80fd5b63a2f9e7b560e01b8952600489fd5b5068056bc75e2d631000008211156104ac565b9091506020813d60201161073a575b8161072a6020938361341e565b810103126106a05751905f61049a565b3d915061071d565b506020813d60201161076d575b8161075c6020938361341e565b810103126106a0576020905161046e565b3d915061074f565b6040513d8c823e3d90fd5b9294999397919a969061079684829b989b613d4a565b5f198101908111610a3f57846107ab916141c0565b6103e88111610a2757509884995b80151580610a1c575b156109f457848111156109ee5784905b6040516316cf339960e21b815282600482015288602482015260208160448173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af49081156109b25788916109bd575b506040519063ec6e92cd60e01b8252600482015260208160248173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af49081156109b2578891610981575b50662386f26fc100008110158061096e575b1561095f5789885260036020526040882073__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__3b1561095b578f899083926108da60405194859384936330f27d1f60e01b855260805190600486019094939263ffffffff9081606094608085019885521660208401521660408201520152565b038173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af480156106dd578d928a8e938e9361093b575b5050916109359593915f516020615e175f395f51905f52602061092f9795604051908152a4613cc8565b9a61422c565b996107b9565b9093508391945061094c925061341e565b6106d9578a8a8d928a5f610905565b8880fd5b63a2f9e7b560e01b8852600488fd5b5068056bc75e2d63100000811115610867565b90506020813d82116109aa575b8161099b6020938361341e565b810103126106a057515f610855565b3d915061098e565b6040513d8a823e3d90fd5b90506020813d82116109e6575b816109d76020938361341e565b810103126106a057515f610816565b3d91506109ca565b806107d2565b93509598509599509591979250610a0d57908691610549565b6332581cb160e01b8752600487fd5b506103e88b106107c2565b635a0c51d560e11b86526004526103e8602452604485fd5b634e487b7160e01b86526011600452602486fd5b610a5d84336154ba565b610a6e84610a69614fb4565b614f65565b6103f0565b63b2094b5960e01b8652600486fd5b630ee8c41760e31b8752600487fd5b635a90bb8d60e11b8752600487fd5b503461029957602036600319011261029957610b5460406101e092600435816101c08451610acd816133d2565b82815282602082015282868201528260608201528260808201528260a08201528260c08201528260e08201528261010082015282610120820152826101408201528261016082015282610180820152826101a08201520152610b47816102fc815f52600260205263ffffffff600560405f20015416151590565b81526002602052206135ce565b604051908051151582526020810151151560208301526001600160401b0360408201511660408301526001600160401b0360608201511660608301526080810151608083015260a081015160a083015260c081015160c083015260e081015160e083015263ffffffff6101008201511661010083015261012081015161012083015263ffffffff6101408201511661014083015261016081015115156101608301526101808101516101808301526001600160401b036101a0820151166101a08301526101c060018060a01b03910151166101c0820152f35b50346102995780600319360112610299576001546040516001600160a01b039091168152602090f35b503461029957602036600319011261029957610c70613390565b610c78613de6565b6008546001600160a01b0391821691829082167faaebcf1bfa00580e41d966056b48521fa9f202645c86d4ddf28113e617c1b1d38580a36001600160a01b0319161760085580f35b5034610299576020610d00610cd436613582565b93610cfa816102fc819694965f52600260205263ffffffff600560405f20015416151590565b3361497e565b604051908152f35b5034610299578060031936011261029957546040516001600160a01b039091168152602090f35b50346102995761010036600319011261029957610d4a613516565b50610d5361352c565b50610d5c613542565b50610d656133bc565b50610d6e613de6565b610d766140ec565b610d7e614052565b602081519181808201938492010103126106a05760209051604051908152f35b503461029957602036600319011261029957610db8613390565b610dc0613de6565b6001600160a01b038116908115610e4f573b15610e1a57600654816001600160a01b0382167fdac3632743b879638fd2d51c4d3c1dd796615b4758a55b50b0c19b971ba9fbc78580a36001600160a01b0319161760065580f35b60405162461bcd60e51b815260206004820152600d60248201526c4d616e616765724e6f436f646560981b6044820152606490fd5b63d92e233d60e01b8352600483fd5b50346102995780600319360112610299576007546040516001600160a01b039091168152602090f35b503461029957608036600319011261029957600435602435604435906064356001600160801b03811690818103610f60579164e8d4a510008492610f596103b5968461038e610f14604060209d610f078e9c610d009f806102fc610eff925f52600260205263ffffffff600560405f20015416151590565b891515613d26565b8b815260028f52206135ce565b610f1e8184613e19565b610f288185613e19565b610f368484818113156136a8565b610f448484818114156136a8565b60e0610f5084866136c6565b910151906136f2565b0292615003565b8580fd5b5034610299578060031936011261029957602060405169152d02c7e14af68000008152f35b503461029957604036600319011261029957610fc7600435610fa9613de6565b6102fc815f52600260205263ffffffff600560405f20015416151590565b610fcf614052565b5080f35b5034610299578060031936011261029957602060ff5f516020615e775f395f51905f5254166040519015158152f35b50346102995760203660031901126102995760406101e091600435815260026020522080549060018101549060ff60028201546003830154600484015463ffffffff6005860154169060068601549260078701549460096008890154980154986001600160401b036040519b89811615158d528c60208b8360081c1615159101528c6040838360101c1691015260501c1660608c015260808b015260a08a015260c089015260e088015261010087015261012086015263ffffffff811661014086015260201c1615156101608401526101808301526001600160401b0381166101a083015260018060a01b039060401c166101c0820152f35b5034610299576040366003190112610299576004356024358015150361112f57610fc790611127613de6565b610fa96140ec565b5080fd5b50346102995780600319360112610299575061117460405161115660408261341e565b60058152640352e302e360dc1b602082015260405191829182613558565b0390f35b503461029957611187366134c0565b9160a0600180821b03600154169160246040518094819363eb02c30160e01b835260048301525afa9081156112095790610d00939291602095916111da575b50805190604086820151910151913361485b565b6111fc915060a03d60a011611202575b6111f4818361341e565b810190613beb565b5f6111c6565b503d6111ea565b6040513d86823e3d90fd5b50346102995760203660031901126102995760015460405163eb02c30160e01b815260048035908201529060a090829060249082906001600160a01b03165afa9081156112be579161129464e8d4a5100092602094839161129f575b50836001600160801b03606083015116029080519060408782015191015191614254565b905004604051908152f35b6112b8915060a03d60a011611202576111f4818361341e565b5f611270565b6040513d84823e3d90fd5b503461029957610fc76112db3661334a565b50610fa9613de6565b503461029957604036600319011261029957610fc76004356113046133a6565b50611127613de6565b50346102995780600319360112610299575f516020615e375f395f51905f52546040516001600160a01b039091168152602090f35b50346102995760203660031901126102995760043561135f6140ec565b611367614113565b60015460405163eb02c30160e01b81526004810183905291906001600160a01b031660a083602481845afa928315611209578493611560575b506020602491604051928380926331a9108f60e11b82528660048301525afa908115611209578491611531575b506001600160a01b0316916113e433808514613c82565b80518452600260205260206113fb604086206135ce565b01511590519061151f575061140f81613f65565b91818452600560205260ff604085205416156114d0575b506114318233614f65565b60015483906001600160a01b0316803b1561112f578190602460405180948193630852cd8d60e31b83528760048401525af18015611209576114b7575b60208383604051908282527ff18ca9717b47ea7629d17b5d7b2ede46e864155725629e7d0347924c2f6d112d843393a360015f516020615e975f395f51905f5255604051908152f35b6114c284809261341e565b6114cc578261146e565b8280fd5b817f1a81eb5d53aa7bec98cadd0a6303be87e540f77ba90e63cd945e49b8eb697b0a604080518681528615156020820152a3808352600560205260408320805460ff191660011790555f611426565b63b23e5f9f60e01b8452600452602483fd5b611553915060203d602011611559575b61154b818361341e565b810190613c63565b5f6113cd565b503d611541565b602491935061157f60209160a03d60a011611202576111f4818361341e565b9391506113a0565b50346102995760203660031901126102995760ff60406020926004358152600584522054166040519015158152f35b50346102995760403660031901126102995760246115d2613360565b60015460405163eb02c30160e01b815260048035908201529260a09184919082906001600160a01b03165afa9182156106ac57916103b591610d00936020959261163b575b50815190604064e8d4a510006001600160801b038886015193160293015191615003565b61165591925060a03d60a011611202576111f4818361341e565b905f611617565b50346102995761166b366134c0565b6116769291926140ec565b61167e614113565b611693836001600160801b0381161515613d26565b60015460405163eb02c30160e01b81526004810184905291906001600160a01b031660a083602481845afa928315611e13578693611e1e575b506020602491604051928380926331a9108f60e11b82528860048301525afa8015611e135761170f918791611df4575b5033906001600160a01b03168114613c82565b611719825161414b565b81515f52600260205260405f209180519160208201928351906117586103b56040860192835164e8d4a510006001600160801b038d1602958692615003565b9461176e6103cc878b885185518751913361497e565b61177886336154ba565b83611dd9575b84519051915160a052600687015492818b5260026020526117ad6117a460408d206135ce565b60a05185613eb6565b9060e052906117bb85615592565b808211611b0c575073__$cbaf8988f3c8d5491808e1d52afb16035a$__94604051916316cf339960e21b835260048301526024820152602081604481885af48015611b01578c90611ace575b6020915060246040518097819363ec6e92cd60e01b835260048301525af4938415611ac3578b94611a8f575b50662386f26fc1000084101580611a7c575b15611a6d578a9073__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90838352600360205260408320823b15611a69576040516330f27d1f60e01b815260e051600482019290925263ffffffff91821660248201529116604482015260648101869052908290829060849082905af480156112be57611a50575b50506040519283525f516020615e175f395f51905f52602060a05194a45b6001600160801b036060830151166001600160801b03871601956001600160801b038711611a3c576001546001600160a01b031688813b15610299576040516361d6883d60e01b8152600481018990526001600160801b038a166024820152918290604490829084905af180156106dd57611a25575b5096602097867fa9efae0c21a2db158c2af2d36b5c18dc14d792a79dfab662442466a80095ea5f604051806119a7898d3397846001600160801b036040929594938160608401971683521660208201520152565b0390a3816119d4575b878760015f516020615e975f395f51905f52556001600160801b0360405191168152f35b5090516009939093015460408051600181526020810194909452838101929092526001600160a01b03911c16606082015233905f516020615ed75f395f51905f5290608090a45f80808080806119b0565b88611a2f9161341e565b875f126106d9575f611953565b634e487b7160e01b88526011600452602488fd5b81611a5a9161341e565b611a6557895f6118bf565b8980fd5b8380fd5b63a2f9e7b560e01b8b5260048bfd5b5068056bc75e2d63100000841115611845565b9093506020813d602011611abb575b81611aab6020938361341e565b810103126106a05751925f611833565b3d9150611a9e565b6040513d8d823e3d90fd5b506020813d602011611af9575b81611ae86020938361341e565b810103126106a05760209051611807565b3d9150611adb565b6040513d8e823e3d90fd5b95999397919a9498929690611b218782613d4a565b5f198101908111611dc55787611b36916141c0565b6103e88111611dad57508c908160c0525b80151580611da0575b15611d7f5787811115611d795787905b6040516316cf339960e21b81528260048201528c602482015260208160448173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af4908115611209578491611d45575b506040519063ec6e92cd60e01b8252600482015260208160248173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af4938415611d395793611d06575b50662386f26fc1000083101580611cf3575b15611ce4578e8a815260036020526040812073__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__3b1561112f578f82908692611c6860405194859384936330f27d1f60e01b855260e05190600486019094939263ffffffff9081606094608085019885521660208401521660408201520152565b038173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af480156112be57611ccb575b5050611cb4926040519081528b8b5f516020615e175f395f51905f52602060a05194a4613cc8565b99611cc060c05161422c565b60c052998c90611b47565b81611cd59161341e565b611ce0578e5f611c8c565b8e80fd5b63a2f9e7b560e01b8f5260048ffd5b5068056bc75e2d63100000831115611bf4565b9092506020813d8211611d31575b81611d216020938361341e565b810103126106a05751915f611be2565b3d9150611d14565b604051903d90823e3d90fd5b9350506020833d8211611d71575b81611d606020938361341e565b810103126106a0578e92515f611ba4565b3d9150611d53565b80611b60565b959b5050955095509550959150156118dd576332581cb160e01b8752600487fd5b506103e860c05110611b50565b635a0c51d560e11b8e526004526103e860245260448dfd5b634e487b7160e01b8e52601160045260248efd5b611de384336154ba565b611def84610a69614fb4565b61177e565b611e0d915060203d6020116115595761154b818361341e565b5f6116fc565b6040513d88823e3d90fd5b6024919350611e3d60209160a03d60a011611202576111f4818361341e565b9391506116cc565b50346102995780600319360112610299576020604051620f42408152f35b5034610299578060031936011261029957611e7c613de6565b5f516020615e375f395f51905f5280546001600160a01b0319811690915581906001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e08280a380f35b5034610299576020366003190112610299576004356001600160401b03811161112f573660238201121561112f578060040135906001600160401b0382116114cc5736602483830101116114cc57611f3091611f26613de6565b602436920161345a565b611f386140ec565b600160ff195f516020615e775f395f51905f525416175f516020615e775f395f51905f52557f62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a2586020604051338152a17f375c0abd968f4602b557f6ac9a48ffc89820233aa9becc5d7ff1176fd09eafff60405180611fb7339482613558565b0390a280f35b503461029957608036600319011261029957610fc7600435611fdd6134ea565b50611fe6613500565b506112db613516565b503461029957602036600319011261029957604060809160043581526003602052206002600182015491015463ffffffff604051928181168452818160201c16602085015260401c1660408301526060820152f35b50346102995780600319360112610299576020600454604051908152f35b503461029957612071366134c0565b909261207b6140ec565b612083614113565b6001600160801b0384169261209a85851515613d26565b60015460405163eb02c30160e01b81526004810183905294906001600160a01b031660a086602481845afa9586156112095784966123d0575b506020602491604051928380926331a9108f60e11b82528760048301525afa9081156112095790612117918591611df4575033906001600160a01b03168114613c82565b612121855161414b565b84515f52600260205260405f209060608601956001600160801b038751168083116123b957508051602082019283519364e8d4a5100061216c60408601948551838602988992614254565b0494612180868d875185518851913361485b565b938685116123a257906121b892916121a661219b878a613cc8565b9c8d81811015613cd5565b8651925190519060068a015493614a68565b6121c28833614f65565b6001600160801b03821515998a612391575b511603956001600160801b03871161237d576001600160801b038716988961230e576001546001600160a01b0316803b156114cc57828091602460405180948193630852cd8d60e31b83528d60048401525af180156106ac576122f7575b5060409a5b8b516001600160801b039182168152908916602082015260408101869052339088907fe3a918fd34698242cc99d5ba0987edaa47d8f5b8ed601ef29e08a9b7d72ecc4990606090a36122a8575b5050505050505060015f516020615e975f395f51905f525582519182526020820152f35b5090516009939093015488515f815260208101939093526040830191909152871c6001600160a01b0316606082015233905f516020615ed75f395f51905f5290608090a45f8080808080612284565b826123019161341e565b815f1261112f575f612232565b6001546001600160a01b0316803b156114cc576040516361d6883d60e01b8152600481018990526001600160801b038a1660248201529083908290604490829084905af180156106ac57612366575b5060409a612237565b826123709161341e565b815f1261112f575f61235d565b634e487b7160e01b81526011600452602490fd5b61239d84610a69614fb4565b6121d4565b60448a888763059b6caf60e41b8352600452602452fd5b63070a2e7b60e31b86526004839052602452604485fd5b60249196506123ef60209160a03d60a011611202576111f4818361341e565b9691506120d3565b50346102995760a0366003190112610299576004356024356001600160401b0381116114cc5761242b903690600401613490565b906044356001600160401b03811161263c5761244b903690600401613490565b90916064356001600160401b0381116126385761246c903690600401613490565b939091612477613de6565b61247f6140ec565b6124a1876102fc815f52600260205263ffffffff600560405f20015416151590565b8386148061262f575b15612620578515612620579286885260026020526124ca604089206135ce565b9473__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__9189805b8981106125225750897ff6629d92c7a8d4e7e77619bdb488fb945a40c60d45bb71fbaa3e2f76342f7b6360408b81519081526084356020820152a280f35b61252d818b8a613d02565b35612539828589613d02565b35908c61254784888c613d02565b35946125538d84613e19565b61255d8d85613e19565b61256b8484818113156136a8565b6125768d8585613eb6565b928252600360205260408220908a3b156114cc576040516330f27d1f60e01b8152600481019290925263ffffffff90811660248301529290921660448301526064820186905280826084818c5af4918215612613578f926125f6575b50505f516020615e175f395f51905f526020600196604051908152a4018a906124e4565b819250906126039161341e565b61260f578c8e5f6125d2565b8d80fd5b50604051903d90823e3d90fd5b63512509d360e11b8852600488fd5b508486146124aa565b8680fd5b8480fd5b50346102995780600319360112610299577f00000000000000000000000000000000000000000000000000000000000000006001600160a01b031630036126985760206040515f516020615e575f395f51905f528152f35b63703e46dd60e11b8152600490fd5b506040366003190112610299576126bc613390565b906024356001600160401b03811161112f573660238201121561112f576126ed90369060248160040135910161345a565b6001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001630811490811561287b575b5061286c5761272f613de6565b6040516352d1902d60e01b8152926001600160a01b0381169190602085600481865afa80958596612838575b5061277457634c9c8ce360e01b84526004839052602484fd5b9091845f516020615e575f395f51905f5281036128265750813b15612814575f516020615e575f395f51905f5280546001600160a01b031916821790557fbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b8480a281518390156127fa5780836020610fcf95519101845af46127f4614023565b91615db8565b505050346128055780f35b63b398979f60e01b8152600490fd5b634c9c8ce360e01b8452600452602483fd5b632a87526960e21b8552600452602484fd5b9095506020813d602011612864575b816128546020938361341e565b8101031261263c5751945f61275b565b3d9150612847565b63703e46dd60e11b8252600482fd5b5f516020615e575f395f51905f52546001600160a01b0316141590505f612722565b5034610299576020366003190112610299576020906004356128d7816102fc815f52600260205263ffffffff600560405f20015416151590565b815260028252604090819020600901548151911c6001600160a01b03168152f35b50346102995780600319360112610299576008546040516001600160a01b039091168152602090f35b50346102995760403660031901126102995761293b613390565b6129436133a6565b5f516020615eb75f395f51905f52549160ff8360401c1615926001600160401b03811680159081612ba5575b6001149081612b9b575b159081612b92575b50612b835767ffffffffffffffff1981166001175f516020615eb75f395f51905f525583612b57575b506001600160a01b031680151580612b45575b15612b36576129ca615b50565b6129d2615b50565b6129db33613d75565b6129e3615b50565b6129eb615b50565b6129f3615b50565b6129fb615b50565b60015f516020615e975f395f51905f525560405163313ce56760e01b8152602081600481855afa8015612b2b578590612aee575b60ff91501660068103612ad757506bffffffffffffffffffffffff60a01b84541617835560018060a01b03166bffffffffffffffffffffffff60a01b60015416176001556001600455612a7f5780f35b68ff0000000000000000195f516020615eb75f395f51905f5254165f516020615eb75f395f51905f52557fc7f505b2f371ae2175ee4913f4499e1f2633a7b5936321eed1cdaeb6115181d2602060405160018152a180f35b6330946b1f60e21b85526004526006602452604484fd5b506020813d602011612b23575b81612b086020938361341e565b8101031261263c575160ff8116810361263c5760ff90612a2f565b3d9150612afb565b6040513d87823e3d90fd5b63d92e233d60e01b8452600484fd5b506001600160a01b03821615156129bd565b68ffffffffffffffffff191668010000000000000001175f516020615eb75f395f51905f52555f6129aa565b63f92ee8a960e01b8552600485fd5b9050155f612981565b303b159150612979565b85915061296f565b50346102995780600319360112610299576006546040516001600160a01b039091168152602090f35b503461029957612c53906020612beb36613376565b612bf6959295613de6565b612c18866102fc815f52600260205263ffffffff600560405f20015416151590565b85855260028452612c2b604086206135ce565b91612c368382613e19565b612c408383613e19565b612c4e8282818113156136a8565b613eb6565b938352600382526040808420905163049bebd960e31b8152600481019190915263ffffffff9182166024820152931660448401528280606481015b038173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4908115611d395790612cbf575b602090604051908152f35b506020813d602011612cea575b81612cd96020938361341e565b810103126106a05760209051612cb4565b3d9150612ccc565b503461029957612d2b906020612d0736613376565b612c18836102fc8198955f52600260205263ffffffff600560405f20015416151590565b938352600382526040808420905163694f552560e01b8152600481019190915263ffffffff918216602482015293166044840152828060648101612c8e565b5034610299578060031936011261029957612d83613de6565b5f516020615e775f395f51905f525460ff811615612e005760ff19165f516020615e775f395f51905f52557f5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa6020604051338152a1337ff5cbf596165cc457b2cd92e8d8450827ee314968160a5696402d75766fc52caf8280a280f35b638dfc202b60e01b8252600482fd5b5034610299576040366003190112610299576024612e2b613360565b60015460405163eb02c30160e01b815260048035908201529260a09184919082906001600160a01b03165afa9182156106ac5764e8d4a510009284926112949260209692612e93575b508151906040866001600160801b038986015193160293015191614254565b612ead91925060a03d60a011611202576111f4818361341e565b905f612e74565b5034610299578060031936011261029957602060405166038d7ea4c680008152f35b503461029957612ee53661334a565b90612eee6140ec565b612ef6614113565b60015460405163eb02c30160e01b815260048101839052906001600160a01b031660a082602481845afa918215612b2b57859261314c575b506020602491604051928380926331a9108f60e11b82528760048301525afa8015612b2b57612f70918691611df4575033906001600160a01b03168114613c82565b612f7a815161414b565b80515f52600260205260405f2090606081019064e8d4a510006001600160801b03835116028151906020830190612fe464e8d4a51000612fc4838551966040890197885191614254565b0480968651908c6001600160801b0387519189519351905016923361485b565b92858411613135579061301c929161300a612fff8689613cc8565b9a8b81811015613cd5565b85519251905190600689015493614a68565b6130268633614f65565b80151580613124575b60015488906001600160a01b0316803b1561112f578190602460405180948193630852cd8d60e31b83528c60048401525af180156106dd5761310d575b5096602097604051858152877f467bc11eddf702a2091fefc23d3064f17939ba1005bd43304f15604c9b6f2a9b8b3393a36130bd575b878760015f516020615e975f395f51905f5255604051908152f35b50905160099390930154604080515f81526020810194909452838101929092526001600160a01b03911c16606082015233905f516020615ed75f395f51905f5290608090a45f80808080806130a2565b886131179161341e565b875f126106d9575f61306c565b61313082610a69614fb4565b61302f565b60448a878663059b6caf60e41b8352600452602452fd5b602491925061316b60209160a03d60a011611202576111f4818361341e565b929150612f2e565b50346102995760206131b26131873661332c565b926131ad816102fc819594955f52600260205263ffffffff600560405f20015416151590565b613710565b6001600160801b0360405191168152f35b503461029957602036600319011261029957610fc7600435610fa9613de6565b5034610299576020366003190112610299576020610d00600435613f65565b50346106a0576132113661332c565b61321c939193613de6565b61323e826102fc815f52600260205263ffffffff600560405f20015416151590565b815f52600260205261327e61325560405f206135ce565b61325f8186613e19565b6132698187613e19565b6132778686818113156136a8565b8585613eb6565b73__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90845f52600360205260405f2091803b156106a0576040516330f27d1f60e01b8152600481019390935263ffffffff93841660248401529216604482015260648101839052905f90829060849082905af480156133215761330b575b5060205f516020615e175f395f51905f5291604051908152a480f35b6133189195505f9061341e565b5f9360206132ef565b6040513d5f823e3d90fd5b60809060031901126106a05760043590602435906044359060643590565b60409060031901126106a0576004359060243590565b602435906001600160801b03821682036106a057565b60609060031901126106a057600435906024359060443590565b600435906001600160a01b03821682036106a057565b602435906001600160a01b03821682036106a057565b60e435906001600160a01b03821682036106a057565b6101e081019081106001600160401b038211176133ee57604052565b634e487b7160e01b5f52604160045260245ffd5b61010081019081106001600160401b038211176133ee57604052565b90601f801991011681019081106001600160401b038211176133ee57604052565b6001600160401b0381116133ee57601f01601f191660200190565b9291926134668261343f565b91613474604051938461341e565b8294818452818301116106a0578281602093845f960137010152565b9181601f840112156106a0578235916001600160401b0383116106a0576020808501948460051b0101116106a057565b60609060031901126106a057600435906024356001600160801b03811681036106a0579060443590565b602435906001600160401b03821682036106a057565b604435906001600160401b03821682036106a057565b606435906001600160401b03821682036106a057565b608435906001600160401b03821682036106a057565b60a435906001600160401b03821682036106a057565b602060409281835280519182918282860152018484015e5f828201840152601f01601f1916010190565b60a09060031901126106a0576004359060243590604435906064356001600160801b03811681036106a0579060843590565b156135bc5750565b634cba20ef60e01b5f5260045260245ffd5b906040516135db816133d2565b6101c0600982946001600160401b03815460ff81161515865260ff8160081c1615156020870152818160101c16604087015260501c16606085015260018101546080850152600281015460a0850152600381015460c0850152600481015460e085015263ffffffff600582015416610100850152600681015461012085015260ff600782015463ffffffff811661014087015260201c161515610160850152600881015461018085015201546001600160401b0381166101a084015260018060a01b039060401c16910152565b156136b1575050565b631150381b60e11b5f5260045260245260445ffd5b81810392915f1380158285131691841216176136de57565b634e487b7160e01b5f52601160045260245ffd5b81156136fc570790565b634e487b7160e01b5f52601260045260245ffd5b928015613be357613758602093855f5260028552613738818561038e610f1460405f206135ce565b855f526002855261374b60405f206135ce565b9061012082015194613eb6565b5f868152600380875260408083206002015498835290875290819020905163694f552560e01b8152600481019190915263ffffffff928316602482015291166044820152928360648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4928315613321575f93613baf575b508315613ba0578215613b915764e8d4a510000273__$cbaf8988f3c8d5491808e1d52afb16035a$__936040516330ed1f5d60e01b8152836004820152670de0b6b3a76400006024820152602081604481895af480156133215783915f91613b5c575b50670de0b6b3a7640000935b613a19575050604051916330ed1f5d60e01b83528160048401526024830152602082604481885af49081156133215784925f926139e0575b506138819261387b91613cc8565b90613cc8565b91604051926316cf339960e21b845260048401526024830152602082604481865af4918215613321575f926139ac575b506040519163360816cf60e01b83526004830152602082602481865af4918215613321575f92613977575b5090604460209260405194859384926330ed1f5d60e01b8452600484015260248301525af48015613321575f90613940575b64e8d4a510009150046001600160801b038111613931576001600160801b031690565b639ac6cd8b60e01b5f5260045ffd5b506020813d60201161396f575b8161395a6020938361341e565b810103126106a05764e8d4a51000905161390e565b3d915061394d565b91506020823d6020116139a4575b816139926020938361341e565b810103126106a05790519060446138dc565b3d9150613985565b9091506020813d6020116139d8575b816139c86020938361341e565b810103126106a05751905f6138b1565b3d91506139bb565b925090506020823d602011613a11575b816139fd6020938361341e565b810103126106a0579051839161388161386d565b3d91506139f0565b909281841115613b5657815b6040516316cf339960e21b81528160048201528660248201526020816044818c5af4908115613321575f91613b25575b506040519063ec6e92cd60e01b825260048201526020816024818c5af4908115613321575f91613af4575b50604051926330ed1f5d60e01b8452600484015260248301526020826044818b5af48015613321575f90613ac1575b613aba925094613cc8565b9081613835565b506020823d8211613aec575b81613ada6020938361341e565b810103126106a057613aba9151613aaf565b3d9150613acd565b90506020813d8211613b1d575b81613b0e6020938361341e565b810103126106a057515f613a80565b3d9150613b01565b90506020813d8211613b4e575b81613b3f6020938361341e565b810103126106a057515f613a55565b3d9150613b32565b83613a25565b9150506020813d602011613b89575b81613b786020938361341e565b810103126106a0578290515f613829565b3d9150613b6b565b632dc1896b60e11b5f5260045ffd5b635fba374760e11b5f5260045ffd5b9092506020813d602011613bdb575b81613bcb6020938361341e565b810103126106a05751915f6137c6565b3d9150613bbe565b505050505f90565b908160a09103126106a0576040519060a082018281106001600160401b038211176133ee576040528051825260208101516020830152604081015160408301526060810151906001600160801b03821682036106a057608091606084015201516001600160401b03811681036106a057608082015290565b908160209103126106a057516001600160a01b03811681036106a05790565b15613c8a5750565b63d86ad9cf60e01b5f9081526001600160a01b0391909116600452602490fd5b5f198101919082116136de57565b6103e803906103e882116136de57565b919082039182116136de57565b15613cde575050565b63f6b30c7760e01b5f5260045260245260445ffd5b908160209103126106a0575190565b9190811015613d125760051b0190565b634e487b7160e01b5f52603260045260245ffd5b15613d2e5750565b6001600160801b0390633b59e48960e11b5f521660045260245ffd5b919082018092116136de57565b15613d60575050565b63f6daf99360e01b5f5260045260245260445ffd5b6001600160a01b03168015613dd3575f516020615e375f395f51905f5280546001600160a01b0319811683179091556001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e05f80a3565b631e4fbdf760e01b5f525f60045260245ffd5b5f516020615e375f395f51905f52546001600160a01b03163303613e0657565b63118cdaa760e01b5f523360045260245ffd5b60a082018051808312159081613e8d575b60c08501519115613e7457505060e0613e47613e529251846136c6565b9301928351906136f2565b1591519115613e5f575050565b6382fe647b60e01b5f5260045260245260445ffd5b83638a228b0d60e01b5f5260045260245260445260645ffd5b60c08501518413159150613e2a565b81156136fc57600160ff1b81145f198314166136de570590565b9290613ef690613eee613ecf60a08601968751906136c6565b9163ffffffff613ee560e0880194855190613e9c565b169651906136c6565b905190613e9c565b5f1981019081136001166136de5761010063ffffffff8092169301511680841080613f5c575b15613f425750818311613f2b57565b50906306fd47d960e41b5f5260045260245260445ffd5b828463727dbc1360e01b5f5260045260245260445260645ffd5b50808310613f1c565b60015460405163eb02c30160e01b8152600481019290925260a090829060249082906001600160a01b03165afa908115613321575f91614004575b5080515f526002602052613fb660405f206135ce565b602081015115613ffe5760806020830151910151809113159081613ff0575b5015613feb57606001516001600160801b031690565b505f90565b90506040820151135f613fd5565b50505f90565b61401d915060a03d60a011611202576111f4818361341e565b5f613fa0565b3d1561404d573d906140348261343f565b91614042604051938461341e565b82523d5f602084013e565b606090565b6006546001600160a01b031680156140d6575f8091604051368382378036810184815203915af4614081614023565b901561408a5790565b80511561409957602081519101fd5b60405162461bcd60e51b815260206004820152601560248201527413585b9859d95c91195b1959d85d1951985a5b1959605a1b6044820152606490fd5b6321f7ab5360e01b5f5260045ffd5b15613ba057565b60ff5f516020615e775f395f51905f52541661410457565b63d93c066560e01b5f5260045ffd5b60025f516020615e975f395f51905f52541461413c5760025f516020615e975f395f51905f5255565b633ee5aeb560e01b5f5260045ffd5b5f52600260205260405f205460ff8116156141a5576001600160401b038160101c1642106141965760501c6001600160401b0316421161418757565b63b2094b5960e01b5f5260045ffd5b630ee8c41760e31b5f5260045ffd5b635a90bb8d60e11b5f5260045ffd5b80156136fc575f190490565b81156136fc570490565b156141d25750565b635a0c51d560e11b5f526004526103e860245260445ffd5b156141f157565b6332103c0560e21b5f5260045ffd5b1561420757565b63fb65ff6360e01b5f5260045ffd5b1561421d57565b6367d96d3f60e11b5f5260045ffd5b5f1981146136de5760010190565b156142425750565b63087e358960e01b5f5260045260245ffd5b91610120939161427461426f855f52600260205260405f2090565b6135ce565b93614280858484613eb6565b96909501519461428f86615592565b908186116142a65750506142a395506157ab565b90565b9092508193506142d960026142c86020949897985f52600360205260405f2090565b0154945f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152961660448701528560648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4948515614600575f9561483a575b509261433b8293959215156140e5565b6143646143598561435461434f8286613d4a565b613caa565b6141c0565b6103e88111156141ca565b5f909291945f9273__$cbaf8988f3c8d5491808e1d52afb16035a$__925b8515158061482f575b1561481d578686111561481757865b6040516316cf339960e21b81526004810182905260248101859052602081604481895af4908115614600576143f3916020915f916147fa575b506040518093819263ec6e92cd60e01b8352600483019190602083019252565b0381895af49081156146005761443a916020915f916147dd575b506040518093819262094c6d60e81b835260048301919060206040840193670de0b6b3a764000081520152565b0381895af4908115614600575f916147bf575b50614457816141b4565b8a1161467e575b98602061449f9a82158015614667575b614477906141ea565b6040516380aeeeb360e01b81526004810184905260248101919091529a8b9081906044820190565b0381895af4998a15614600575f9a61463f575b50896144c16144c69286613cc8565b613d4a565b926144d2841515614200565b838111614505575b50806144fc92936144ef6144f6931515614216565b9997613cc8565b9461422c565b93949690614382565b60405162094c6d60e81b81526004810191909152602481018490529190602083604481895af492831561460057614560936020915f91614622575b506040518095819263360816cf60e01b8352600483019190602083019252565b0381895af4928315614600576145a3936020915f91614605575b506040516330ed1f5d60e01b815260048101889052602481019190915293849081906044820190565b0381895af4928315614600576144fc936144f6936145c8925f926145d0575b50613d4a565b9250906144da565b6145f291925060203d81116145f9575b6145ea818361341e565b810190613cf3565b905f6145c2565b503d6145e0565b613321565b61461c9150823d81116145f9576145ea818361341e565b5f61457a565b6146399150823d81116145f9576145ea818361341e565b5f614540565b6144c19a509061465f6144c69260203d81116145f9576145ea818361341e565b9a50906144b2565b50614477614674846141b4565b821115905061446e565b505061469461468c86613cb8565b87858b615643565b8681116147b8575b6040516316cf339960e21b815260048101829052602481018590529860208a604481895af4998a15614600576146f69a6020915f9161479b575b50604051809c819263ec6e92cd60e01b8352600483019190602083019252565b0381895af4998a156146005761473d9a6020915f9161477e575b50604051809c819262094c6d60e81b835260048301919060206040840193670de0b6b3a764000081520152565b0381895af4998a156146005761449f9a6020915f91614761575b50919a505061445e565b6147789150823d81116145f9576145ea818361341e565b5f614757565b6147959150823d81116145f9576145ea818361341e565b5f614710565b6147b29150823d81116145f9576145ea818361341e565b5f6146d6565b508561469c565b6147d7915060203d81116145f9576145ea818361341e565b5f61444d565b6147f49150823d81116145f9576145ea818361341e565b5f61440d565b6148119150823d81116145f9576145ea818361341e565b5f6143d3565b8561439a565b9650505050506142a39150801561423a565b506103e8851061438b565b61485491955060203d6020116145f9576145ea818361341e565b935f61432b565b9092949194835f52600260205260018060a01b03600960405f20015460401c1690811561497357602095610104946040519461489686613402565b60018060a01b0316855287850196875260408501988952606085019283526001600160801b03608086019216825260a085019081526001600160801b0360c08601925f845260e08701945f86526040519b8c9a8b9963436f6e2160e01b8b5260018060a01b0390511660048b01525160248a0152516044890152516064880152511660848601525160a485015251151560c48401525160e48301525afa908115613321575f91614944575090565b90506020813d60201161496b575b8161495f6020938361341e565b810103126106a0575190565b3d9150614952565b505050505050505f90565b9092949194835f52600260205260018060a01b03600960405f20015460401c169081156149735760209561010494604051946149b986613402565b60018060a01b0316855287850196875260408501988952606085019283526001600160801b03608086019216825260a085019081526001600160801b0360c08601926001845260e08701945f86526040519b8c9a8b9963436f6e2160e01b8b5260018060a01b0390511660048b01525160248a0152516044890152516064880152511660848601525160a485015251151560c48401525160e48301525afa908115613321575f91614944575090565b91939092825f526002602052614a8a614a8360405f206135ce565b8686613eb6565b9091614a9584615592565b808211614cb6575073__$cbaf8988f3c8d5491808e1d52afb16035a$__93604051916316cf339960e21b835260048301526024820152602081604481875af4908115613321575f91614c84575b506040519063ec6e92cd60e01b82526004820152602081602481875af48015613321575f90614c51575b6020915060446040518096819362094c6d60e81b8352670de0b6b3a7640000600484015260248301525af4928315613321575f93614c1d575b50662386f26fc1000083101580614c0a575b15614bfb5773__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90845f52600360205260405f2091803b156106a0576040516330f27d1f60e01b8152600481019390935263ffffffff9384166024840152921660448201526064810183905291905f90839060849082905af4908115613321575f516020615e175f395f51905f5292602092614beb575b50604051908152a4565b5f614bf59161341e565b5f614be1565b63a2f9e7b560e01b5f5260045ffd5b5068056bc75e2d63100000831115614b57565b9092506020813d602011614c49575b81614c396020938361341e565b810103126106a05751915f614b45565b3d9150614c2c565b506020813d602011614c7c575b81614c6b6020938361341e565b810103126106a05760209051614b0c565b3d9150614c5e565b90506020813d602011614cae575b81614c9f6020938361341e565b810103126106a057515f614ae2565b3d9150614c92565b97939490614cc989829995989499613d4a565b5f1981019081116136de5789614cde916141c0565b6103e881116141d2575073__$cbaf8988f3c8d5491808e1d52afb16035a$__9894975f9573__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__925b80151580614f5a575b15614f395781811115614f32578b825b60208b6044604051809581936316cf339960e21b835286600484015260248301525af48015613321578e925f91614efc575b5060209060246040518095819363ec6e92cd60e01b835260048301525af48015613321578e925f91614ec6575b50806020915060446040518095819362094c6d60e81b8352670de0b6b3a7640000600484015260248301525af4918215613321575f92614e93575b50662386f26fc1000082101580614e80575b15614bfb57865f52600360205260405f2092863b156106a0576040516330f27d1f60e01b8152600481019490945263ffffffff8d8116602486015286166044850152606484018390525f846084818a5af49384156133215789895f516020615e175f395f51905f526020614e64978f95614e6a9a614e70575b50604051908152a4613cc8565b9761422c565b96614d19565b5f614e7a9161341e565b5f614e57565b5068056bc75e2d63100000821115614dde565b9091506020813d8211614ebe575b81614eae6020938361341e565b810103126106a05751905f614dcc565b3d9150614ea1565b9250506020823d8211614ef4575b81614ee16020938361341e565b810103126106a05760208e925190614d91565b3d9150614ed4565b9250506020823d8211614f2a575b81614f176020938361341e565b810103126106a05760208e925190614d64565b3d9150614f0a565b8b81614d32565b999a50505050505050505050614f4b57565b6332581cb160e01b5f5260045ffd5b506103e88810614d22565b81614f6e575050565b5f5460405163a9059cbb60e01b60208201526001600160a01b039283166024820152604480820194909452928352614fb2929116614fad60648361341e565b615d60565b565b6008546001600160a01b03168015614fc95790565b505f516020615e375f395f51905f52546001600160a01b031690565b15614fee575050565b6339bff21b60e01b5f5260045260245260445ffd5b9290916101209261501f61426f865f52600260205260405f2090565b9461502b868484613eb6565b95909601519461503a86615592565b9081861161504e5750506142a39550615b7b565b9350949581925061507f600261506e6020945f52600360205260405f2090565b0154935f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152931660448401528260648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4918215614600575f92615499575b5090916150df8215156140e5565b6150f36143598561435461434f8286613d4a565b90915f9073__$cbaf8988f3c8d5491808e1d52afb16035a$__825b8415158061548e575b1561547b5761515591908786111561547557875b6040516316cf339960e21b815260048101829052602481018b905293602090859081906044820190565b0381865af49384156146005761518f946020915f91615430575b506040518096819263ec6e92cd60e01b8352600483019190602083019252565b0381865af4938415614600575f94615455575b506151ac846141b4565b8511615377575b60206151f39486158015615360575b6151cb906141ea565b6040516380aeeeb360e01b815260048101889052602481019190915294859081906044820190565b0381865af4938415614600575f94615330575b50602061521c856144c16152519697988c613cc8565b9861522a8a82808211614fe5565b60405162094c6d60e81b8152600481018b9052602481019190915293849081906044820190565b0381875af49283156146005761528a936020915f9161462257506040518095819263360816cf60e01b8352600483019190602083019252565b0381875af4928315614600576152cd936020915f91615313575b506040516330ed1f5d60e01b8152600481018d9052602481019190915293849081906044820190565b0381875af49283156146005761530a93615304936152f1925f926145d05750613d4a565b976152fd821515614216565b9496613cc8565b9361422c565b9293919461510e565b61532a9150823d81116145f9576145ea818361341e565b5f6152a4565b61525193945061521c6144c196615355602093843d81116145f9576145ea818361341e565b969550965050615206565b506151cb61536d886141b4565b82111590506151c2565b50915061538e61538685613cb8565b868a86615643565b9185831161544d575b6040516316cf339960e21b815260048101849052602481018a905292602084604481865af4938415614600576153f0946020915f9161543057506040518096819263ec6e92cd60e01b8352600483019190602083019252565b0381865af4938415614600576151f3946020915f91615413575b509450506151b3565b61542a9150823d81116145f9576145ea818361341e565b5f61540a565b6154479150823d81116145f9576145ea818361341e565b5f61516f565b859250615397565b61546e91945060203d81116145f9576145ea818361341e565b925f6151a2565b8561512b565b965050505090506142a39150801561423a565b506103e88410615117565b6154b391925060203d6020116145f9576145ea818361341e565b905f6150d1565b9190806154c657509050565b5f546040516370a0823160e01b81526001600160a01b039485166004820181905290949092911690602085602481855afa948515613321575f9561555e575b5080851061554357614fb2939450604051926323b872dd60e01b60208501526024840152306044840152606483015260648252614fad60848361341e565b92505063db42144d60e01b5f5260045260245260445260645ffd5b9094506020813d60201161558a575b8161557a6020938361341e565b810103126106a05751935f615505565b3d915061556d565b604051906330ed1f5d60e01b82526004820152670de0b6b3a7640000602482015260208160448173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af4908115613321575f91615611575b505f1981019081116136de578015613feb5761560164e8d4a51000820682613cc8565b90811561560c575090565b905090565b90506020813d60201161563b575b8161562c6020938361341e565b810103126106a057515f6155de565b3d915061561f565b9091939280156157a6576156578186613d4a565b5f198101919082116136de5761566c916141c0565b91821561579d575b6040516330ed1f5d60e01b815260048101829052670de0b6b3a7640000602482015273__$cbaf8988f3c8d5491808e1d52afb16035a$__92602082604481875af4918215613321575f92615768575b50602060449294604051938480926330ed1f5d60e01b82528760048301526802b5e3af16b188000060248301525af4918215613321575f92615734575b5011615729575b50808210156157215750915b80831161571d5750565b9150565b905091615713565b600a9150045f615707565b9091506020813d602011615760575b816157506020938361341e565b810103126106a05751905f615700565b3d9150615743565b91506020823d602011615795575b816157836020938361341e565b810103126106a05790519060206156c3565b3d9150615776565b60019250615674565b505050565b9091926157c361426f835f52600260205260405f2090565b9060026157d8845f52600360205260405f2090565b01546040516316cf339960e21b81526004810183905260248101889052909573__$cbaf8988f3c8d5491808e1d52afb16035a$__9591949091906020866044818a5af495861561460057615850966020915f91615b33575b506040518098819263ec6e92cd60e01b8352600483019190602083019252565b03818a5af495861561460057615897966020915f91615b16575b506040518098819262094c6d60e81b835260048301919060206040840193670de0b6b3a764000081520152565b03818a5af4948515614600576020965f96615af3575b506158b9908484613eb6565b96906158cd835f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152971660448801528660648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4958615614600575f96615ad2575b50615929856141b4565b8611615ac0575050505090602061596e926159448387613cc8565b6040516380aeeeb360e01b8152600481019490945260248401919091529192839081906044820190565b0381865af49081156146005761598a925f92615aa65750613d4a565b91615996831515614200565b82811115613be35760405162094c6d60e81b815260048101919091526024810192909252602082604481845af4918215614600576159f8926020915f91615a89575b506040518094819263360816cf60e01b8352600483019190602083019252565b0381845af490811561460057615a3c936020935f93615a6a575b506040518095819482936330ed1f5d60e01b84526004840160209093929193604081019481520152565b03915af4908115614600575f91615a51575090565b6142a3915060203d6020116145f9576145ea818361341e565b615a82919350843d86116145f9576145ea818361341e565b915f615a12565b615aa09150823d84116145f9576145ea818361341e565b5f6159d8565b6145f291925060203d6020116145f9576145ea818361341e565b93509350935093506142a39450614254565b615aec91965060203d6020116145f9576145ea818361341e565b945f61591f565b6158b9919650615b0f90883d8a116145f9576145ea818361341e565b95906158ad565b615b2d9150823d84116145f9576145ea818361341e565b5f61586a565b615b4a9150823d84116145f9576145ea818361341e565b5f615830565b60ff5f516020615eb75f395f51905f525460401c1615615b6c57565b631afcd79f60e31b5f5260045ffd5b909192615b9361426f835f52600260205260405f2090565b906002615ba8845f52600360205260405f2090565b01546040516316cf339960e21b81526004810183905260248101889052909573__$cbaf8988f3c8d5491808e1d52afb16035a$__9591949091906020866044818a5af495861561460057615c1f966020915f91615b3357506040518098819263ec6e92cd60e01b8352600483019190602083019252565b03818a5af4948515614600576020965f96615d26575b50615c41908484613eb6565b9690615c55835f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152971660448801528660648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4958615614600575f96615d05575b50615cb38815156140e5565b615cbc856141b4565b8611615cf35750505050906020615cd7926159448387613cc8565b0381865af490811561460057615996925f92615aa65750613d4a565b93509350935093506142a39450615003565b615d1f91965060203d6020116145f9576145ea818361341e565b945f615ca7565b615c41919650615d4290883d8a116145f9576145ea818361341e565b9590615c35565b8015613feb5764e8d4a510006001915f1901040190565b905f602091828151910182855af115613321575f513d615daf57506001600160a01b0381163b155b615d8f5750565b635274afe760e01b5f9081526001600160a01b0391909116600452602490fd5b60011415615d88565b90615ddc5750805115615dcd57602081519101fd5b63d6bda27560e01b5f5260045ffd5b81511580615e0d575b615ded575090565b639996b31560e01b5f9081526001600160a01b0391909116600452602490fd5b50803b15615de556fe221f633c06e4399f005a7cec7ba7c4ff189e3fe19092cbafe32a5f176ffc797f9016d09d72d40fdae2fd8ceac6b6234c7706214fd39c1cd1e609a0528c199300360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbccd5ed15c6e187e77e9aee88184c21f4f2182ab5827cb3b7e07fbedcd63f033009b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00f0c57e16840df040f15088dc2f81fe391c3923bec73e23a9662efc9c229c6a00a463e7bf86601fea7733629096bc1456783a5ad3116186ae8b59fbefe5d0c04ea164736f6c634300081e000a",
+  "deployedBytecode": "0x6101006040526004361015610012575f80fd5b5f5f3560e01c8063070ab8c91461320257806309f28be614610c2d57806313b6eb09146131e357806316ae2866146131c35780631d49df57146131735780632d6ce61d14612ed65780632ed6665014612eb45780633013ce2914610d085780633d65117b14612e0f5780633f4ba83a14612d6a578063449a038814612cf257806344a1a58e14612bd657806346904840146128f8578063481c6a7514612bad578063485cc955146129215780634ccb20c0146128f85780634cd31c271461289d5780634f1ef286146126a757806352d1902d14612640578063573add03146123f75780635c975abb14610fd35780636084fa031461206257806362a626aa14612044578063692c3fc714611fef5780636c1155a114611fbd5780636da6635514611ecc578063715018a614611e635780637404d95714611e45578063793347981461165c5780637ed54782146115b6578063855e2368146115875780638a69614e146113425780638da5cb5b1461130d578063974f1d2f146112e45780639bbafcc3146112c95780639fc46ecb14611214578063a73c9c9b14611178578063ad3cb1cc14611133578063aea61556146110fb578063b1283e7714611002578063b187bd2614610fd3578063b762d83414610f89578063bcb1732214610f64578063c9ac6b3114610e87578063cfb51cf914610e5e578063d0ebdbe714610d9e578063d382bcc514610d2f578063d41c3a6514610d08578063d68b88c914610cc0578063e74b981b14610c56578063e9eb3ba514610c2d578063eb44fdd314610aa0578063f0b7f3b11461029c5763f2fde38b1461026d575f80fd5b3461029957602036600319011261029957610296610289613390565b610291613de6565b613d75565b80f35b80fd5b5034610299576102ab36613582565b6102b7959493956140ec565b6102bf614113565b6102d4826001600160801b0381161515613d26565b5f848152600260205260409020600581015490929061030190869063ffffffff1615156135b4565b6135b4565b825460ff811615610a91576001600160401b038160101c164210610a825760501c6001600160401b03164211610a735761034361033d846135ce565b88613e19565b61035561034f846135ce565b85613e19565b6103638488818113156136a8565b6103718488818114156136a8565b610394848861038e61038382846136c6565b6004880154906136f2565b156136a8565b64e8d4a510006001600160801b03821602936103ba6103b586838b8a615003565b615d49565b946103e06103cc8785858d8c3361497e565b946103d78689613d4a565b81811115613d57565b6103ea86336154ba565b83610a53575b600685015490878952600260205261041461040d60408b206135ce565b848c613eb6565b906080529061042283615592565b808211610780575073__$cbaf8988f3c8d5491808e1d52afb16035a$__92604051916316cf339960e21b835260048301526024820152602081604481865af48015610775578a90610742575b6020915060246040518095819363ec6e92cd60e01b835260048301525af49182156106dd57899261070e575b50662386f26fc10000821015806106fb575b156106ec5773__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90888a52600360205260408a20823b156106e8576040516330f27d1f60e01b8152608051600482019290925263ffffffff91821660248201529116604482015260648101839052908990829060849082905af480156106dd57899493928b928a926106b7575b50905f516020615e175f395f51905f526020859493604051908152a45b602060015460018060a01b031660a48b6040519b8c9384926330906fad60e21b84523360048501528d602485015260448401528660648401526001600160801b03881660848401525af19788156106ac578398610663575b50956020986001600160801b038297969594938a996040519384528c840152166040820152856060820152877fc33c3b4ea19b40f02901978a93e787a0caa1d6fd23dfa228ae891fe96867e17160803393a481610614575b878660015f516020615e975f395f51905f5255604051908152f35b506009919091015460408051600181526020810194909452838101929092526001600160a01b03911c16606082015233905f516020615ed75f395f51905f5290608090a4805f808080806105f9565b9096959493929197506020813d6020116106a4575b816106856020938361341e565b810103126106a05751969495939492939192909160206105a1565b5f80fd5b3d9150610678565b6040513d85823e3d90fd5b8693506106c99250959093949561341e565b6106d9579088878994935f61052c565b8780fd5b6040513d8b823e3d90fd5b8a80fd5b63a2f9e7b560e01b8952600489fd5b5068056bc75e2d631000008211156104ac565b9091506020813d60201161073a575b8161072a6020938361341e565b810103126106a05751905f61049a565b3d915061071d565b506020813d60201161076d575b8161075c6020938361341e565b810103126106a0576020905161046e565b3d915061074f565b6040513d8c823e3d90fd5b9294999397919a969061079684829b989b613d4a565b5f198101908111610a3f57846107ab916141c0565b6103e88111610a2757509884995b80151580610a1c575b156109f457848111156109ee5784905b6040516316cf339960e21b815282600482015288602482015260208160448173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af49081156109b25788916109bd575b506040519063ec6e92cd60e01b8252600482015260208160248173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af49081156109b2578891610981575b50662386f26fc100008110158061096e575b1561095f5789885260036020526040882073__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__3b1561095b578f899083926108da60405194859384936330f27d1f60e01b855260805190600486019094939263ffffffff9081606094608085019885521660208401521660408201520152565b038173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af480156106dd578d928a8e938e9361093b575b5050916109359593915f516020615e175f395f51905f52602061092f9795604051908152a4613cc8565b9a61422c565b996107b9565b9093508391945061094c925061341e565b6106d9578a8a8d928a5f610905565b8880fd5b63a2f9e7b560e01b8852600488fd5b5068056bc75e2d63100000811115610867565b90506020813d82116109aa575b8161099b6020938361341e565b810103126106a057515f610855565b3d915061098e565b6040513d8a823e3d90fd5b90506020813d82116109e6575b816109d76020938361341e565b810103126106a057515f610816565b3d91506109ca565b806107d2565b93509598509599509591979250610a0d57908691610549565b6332581cb160e01b8752600487fd5b506103e88b106107c2565b635a0c51d560e11b86526004526103e8602452604485fd5b634e487b7160e01b86526011600452602486fd5b610a5d84336154ba565b610a6e84610a69614fb4565b614f65565b6103f0565b63b2094b5960e01b8652600486fd5b630ee8c41760e31b8752600487fd5b635a90bb8d60e11b8752600487fd5b503461029957602036600319011261029957610b5460406101e092600435816101c08451610acd816133d2565b82815282602082015282868201528260608201528260808201528260a08201528260c08201528260e08201528261010082015282610120820152826101408201528261016082015282610180820152826101a08201520152610b47816102fc815f52600260205263ffffffff600560405f20015416151590565b81526002602052206135ce565b604051908051151582526020810151151560208301526001600160401b0360408201511660408301526001600160401b0360608201511660608301526080810151608083015260a081015160a083015260c081015160c083015260e081015160e083015263ffffffff6101008201511661010083015261012081015161012083015263ffffffff6101408201511661014083015261016081015115156101608301526101808101516101808301526001600160401b036101a0820151166101a08301526101c060018060a01b03910151166101c0820152f35b50346102995780600319360112610299576001546040516001600160a01b039091168152602090f35b503461029957602036600319011261029957610c70613390565b610c78613de6565b6008546001600160a01b0391821691829082167faaebcf1bfa00580e41d966056b48521fa9f202645c86d4ddf28113e617c1b1d38580a36001600160a01b0319161760085580f35b5034610299576020610d00610cd436613582565b93610cfa816102fc819694965f52600260205263ffffffff600560405f20015416151590565b3361497e565b604051908152f35b5034610299578060031936011261029957546040516001600160a01b039091168152602090f35b50346102995761010036600319011261029957610d4a613516565b50610d5361352c565b50610d5c613542565b50610d656133bc565b50610d6e613de6565b610d766140ec565b610d7e614052565b602081519181808201938492010103126106a05760209051604051908152f35b503461029957602036600319011261029957610db8613390565b610dc0613de6565b6001600160a01b038116908115610e4f573b15610e1a57600654816001600160a01b0382167fdac3632743b879638fd2d51c4d3c1dd796615b4758a55b50b0c19b971ba9fbc78580a36001600160a01b0319161760065580f35b60405162461bcd60e51b815260206004820152600d60248201526c4d616e616765724e6f436f646560981b6044820152606490fd5b63d92e233d60e01b8352600483fd5b50346102995780600319360112610299576007546040516001600160a01b039091168152602090f35b503461029957608036600319011261029957600435602435604435906064356001600160801b03811690818103610f60579164e8d4a510008492610f596103b5968461038e610f14604060209d610f078e9c610d009f806102fc610eff925f52600260205263ffffffff600560405f20015416151590565b891515613d26565b8b815260028f52206135ce565b610f1e8184613e19565b610f288185613e19565b610f368484818113156136a8565b610f448484818114156136a8565b60e0610f5084866136c6565b910151906136f2565b0292615003565b8580fd5b5034610299578060031936011261029957602060405169152d02c7e14af68000008152f35b503461029957604036600319011261029957610fc7600435610fa9613de6565b6102fc815f52600260205263ffffffff600560405f20015416151590565b610fcf614052565b5080f35b5034610299578060031936011261029957602060ff5f516020615e775f395f51905f5254166040519015158152f35b50346102995760203660031901126102995760406101e091600435815260026020522080549060018101549060ff60028201546003830154600484015463ffffffff6005860154169060068601549260078701549460096008890154980154986001600160401b036040519b89811615158d528c60208b8360081c1615159101528c6040838360101c1691015260501c1660608c015260808b015260a08a015260c089015260e088015261010087015261012086015263ffffffff811661014086015260201c1615156101608401526101808301526001600160401b0381166101a083015260018060a01b039060401c166101c0820152f35b5034610299576040366003190112610299576004356024358015150361112f57610fc790611127613de6565b610fa96140ec565b5080fd5b50346102995780600319360112610299575061117460405161115660408261341e565b60058152640352e302e360dc1b602082015260405191829182613558565b0390f35b503461029957611187366134c0565b9160a0600180821b03600154169160246040518094819363eb02c30160e01b835260048301525afa9081156112095790610d00939291602095916111da575b50805190604086820151910151913361485b565b6111fc915060a03d60a011611202575b6111f4818361341e565b810190613beb565b5f6111c6565b503d6111ea565b6040513d86823e3d90fd5b50346102995760203660031901126102995760015460405163eb02c30160e01b815260048035908201529060a090829060249082906001600160a01b03165afa9081156112be579161129464e8d4a5100092602094839161129f575b50836001600160801b03606083015116029080519060408782015191015191614254565b905004604051908152f35b6112b8915060a03d60a011611202576111f4818361341e565b5f611270565b6040513d84823e3d90fd5b503461029957610fc76112db3661334a565b50610fa9613de6565b503461029957604036600319011261029957610fc76004356113046133a6565b50611127613de6565b50346102995780600319360112610299575f516020615e375f395f51905f52546040516001600160a01b039091168152602090f35b50346102995760203660031901126102995760043561135f6140ec565b611367614113565b60015460405163eb02c30160e01b81526004810183905291906001600160a01b031660a083602481845afa928315611209578493611560575b506020602491604051928380926331a9108f60e11b82528660048301525afa908115611209578491611531575b506001600160a01b0316916113e433808514613c82565b80518452600260205260206113fb604086206135ce565b01511590519061151f575061140f81613f65565b91818452600560205260ff604085205416156114d0575b506114318233614f65565b60015483906001600160a01b0316803b1561112f578190602460405180948193630852cd8d60e31b83528760048401525af18015611209576114b7575b60208383604051908282527ff18ca9717b47ea7629d17b5d7b2ede46e864155725629e7d0347924c2f6d112d843393a360015f516020615e975f395f51905f5255604051908152f35b6114c284809261341e565b6114cc578261146e565b8280fd5b817f1a81eb5d53aa7bec98cadd0a6303be87e540f77ba90e63cd945e49b8eb697b0a604080518681528615156020820152a3808352600560205260408320805460ff191660011790555f611426565b63b23e5f9f60e01b8452600452602483fd5b611553915060203d602011611559575b61154b818361341e565b810190613c63565b5f6113cd565b503d611541565b602491935061157f60209160a03d60a011611202576111f4818361341e565b9391506113a0565b50346102995760203660031901126102995760ff60406020926004358152600584522054166040519015158152f35b50346102995760403660031901126102995760246115d2613360565b60015460405163eb02c30160e01b815260048035908201529260a09184919082906001600160a01b03165afa9182156106ac57916103b591610d00936020959261163b575b50815190604064e8d4a510006001600160801b038886015193160293015191615003565b61165591925060a03d60a011611202576111f4818361341e565b905f611617565b50346102995761166b366134c0565b6116769291926140ec565b61167e614113565b611693836001600160801b0381161515613d26565b60015460405163eb02c30160e01b81526004810184905291906001600160a01b031660a083602481845afa928315611e13578693611e1e575b506020602491604051928380926331a9108f60e11b82528860048301525afa8015611e135761170f918791611df4575b5033906001600160a01b03168114613c82565b611719825161414b565b81515f52600260205260405f209180519160208201928351906117586103b56040860192835164e8d4a510006001600160801b038d1602958692615003565b9461176e6103cc878b885185518751913361497e565b61177886336154ba565b83611dd9575b84519051915160a052600687015492818b5260026020526117ad6117a460408d206135ce565b60a05185613eb6565b9060e052906117bb85615592565b808211611b0c575073__$cbaf8988f3c8d5491808e1d52afb16035a$__94604051916316cf339960e21b835260048301526024820152602081604481885af48015611b01578c90611ace575b6020915060246040518097819363ec6e92cd60e01b835260048301525af4938415611ac3578b94611a8f575b50662386f26fc1000084101580611a7c575b15611a6d578a9073__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90838352600360205260408320823b15611a69576040516330f27d1f60e01b815260e051600482019290925263ffffffff91821660248201529116604482015260648101869052908290829060849082905af480156112be57611a50575b50506040519283525f516020615e175f395f51905f52602060a05194a45b6001600160801b036060830151166001600160801b03871601956001600160801b038711611a3c576001546001600160a01b031688813b15610299576040516361d6883d60e01b8152600481018990526001600160801b038a166024820152918290604490829084905af180156106dd57611a25575b5096602097867fa9efae0c21a2db158c2af2d36b5c18dc14d792a79dfab662442466a80095ea5f604051806119a7898d3397846001600160801b036040929594938160608401971683521660208201520152565b0390a3816119d4575b878760015f516020615e975f395f51905f52556001600160801b0360405191168152f35b5090516009939093015460408051600181526020810194909452838101929092526001600160a01b03911c16606082015233905f516020615ed75f395f51905f5290608090a45f80808080806119b0565b88611a2f9161341e565b875f126106d9575f611953565b634e487b7160e01b88526011600452602488fd5b81611a5a9161341e565b611a6557895f6118bf565b8980fd5b8380fd5b63a2f9e7b560e01b8b5260048bfd5b5068056bc75e2d63100000841115611845565b9093506020813d602011611abb575b81611aab6020938361341e565b810103126106a05751925f611833565b3d9150611a9e565b6040513d8d823e3d90fd5b506020813d602011611af9575b81611ae86020938361341e565b810103126106a05760209051611807565b3d9150611adb565b6040513d8e823e3d90fd5b95999397919a9498929690611b218782613d4a565b5f198101908111611dc55787611b36916141c0565b6103e88111611dad57508c908160c0525b80151580611da0575b15611d7f5787811115611d795787905b6040516316cf339960e21b81528260048201528c602482015260208160448173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af4908115611209578491611d45575b506040519063ec6e92cd60e01b8252600482015260208160248173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af4938415611d395793611d06575b50662386f26fc1000083101580611cf3575b15611ce4578e8a815260036020526040812073__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__3b1561112f578f82908692611c6860405194859384936330f27d1f60e01b855260e05190600486019094939263ffffffff9081606094608085019885521660208401521660408201520152565b038173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af480156112be57611ccb575b5050611cb4926040519081528b8b5f516020615e175f395f51905f52602060a05194a4613cc8565b99611cc060c05161422c565b60c052998c90611b47565b81611cd59161341e565b611ce0578e5f611c8c565b8e80fd5b63a2f9e7b560e01b8f5260048ffd5b5068056bc75e2d63100000831115611bf4565b9092506020813d8211611d31575b81611d216020938361341e565b810103126106a05751915f611be2565b3d9150611d14565b604051903d90823e3d90fd5b9350506020833d8211611d71575b81611d606020938361341e565b810103126106a0578e92515f611ba4565b3d9150611d53565b80611b60565b959b5050955095509550959150156118dd576332581cb160e01b8752600487fd5b506103e860c05110611b50565b635a0c51d560e11b8e526004526103e860245260448dfd5b634e487b7160e01b8e52601160045260248efd5b611de384336154ba565b611def84610a69614fb4565b61177e565b611e0d915060203d6020116115595761154b818361341e565b5f6116fc565b6040513d88823e3d90fd5b6024919350611e3d60209160a03d60a011611202576111f4818361341e565b9391506116cc565b50346102995780600319360112610299576020604051620f42408152f35b5034610299578060031936011261029957611e7c613de6565b5f516020615e375f395f51905f5280546001600160a01b0319811690915581906001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e08280a380f35b5034610299576020366003190112610299576004356001600160401b03811161112f573660238201121561112f578060040135906001600160401b0382116114cc5736602483830101116114cc57611f3091611f26613de6565b602436920161345a565b611f386140ec565b600160ff195f516020615e775f395f51905f525416175f516020615e775f395f51905f52557f62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a2586020604051338152a17f375c0abd968f4602b557f6ac9a48ffc89820233aa9becc5d7ff1176fd09eafff60405180611fb7339482613558565b0390a280f35b503461029957608036600319011261029957610fc7600435611fdd6134ea565b50611fe6613500565b506112db613516565b503461029957602036600319011261029957604060809160043581526003602052206002600182015491015463ffffffff604051928181168452818160201c16602085015260401c1660408301526060820152f35b50346102995780600319360112610299576020600454604051908152f35b503461029957612071366134c0565b909261207b6140ec565b612083614113565b6001600160801b0384169261209a85851515613d26565b60015460405163eb02c30160e01b81526004810183905294906001600160a01b031660a086602481845afa9586156112095784966123d0575b506020602491604051928380926331a9108f60e11b82528760048301525afa9081156112095790612117918591611df4575033906001600160a01b03168114613c82565b612121855161414b565b84515f52600260205260405f209060608601956001600160801b038751168083116123b957508051602082019283519364e8d4a5100061216c60408601948551838602988992614254565b0494612180868d875185518851913361485b565b938685116123a257906121b892916121a661219b878a613cc8565b9c8d81811015613cd5565b8651925190519060068a015493614a68565b6121c28833614f65565b6001600160801b03821515998a612391575b511603956001600160801b03871161237d576001600160801b038716988961230e576001546001600160a01b0316803b156114cc57828091602460405180948193630852cd8d60e31b83528d60048401525af180156106ac576122f7575b5060409a5b8b516001600160801b039182168152908916602082015260408101869052339088907fe3a918fd34698242cc99d5ba0987edaa47d8f5b8ed601ef29e08a9b7d72ecc4990606090a36122a8575b5050505050505060015f516020615e975f395f51905f525582519182526020820152f35b5090516009939093015488515f815260208101939093526040830191909152871c6001600160a01b0316606082015233905f516020615ed75f395f51905f5290608090a45f8080808080612284565b826123019161341e565b815f1261112f575f612232565b6001546001600160a01b0316803b156114cc576040516361d6883d60e01b8152600481018990526001600160801b038a1660248201529083908290604490829084905af180156106ac57612366575b5060409a612237565b826123709161341e565b815f1261112f575f61235d565b634e487b7160e01b81526011600452602490fd5b61239d84610a69614fb4565b6121d4565b60448a888763059b6caf60e41b8352600452602452fd5b63070a2e7b60e31b86526004839052602452604485fd5b60249196506123ef60209160a03d60a011611202576111f4818361341e565b9691506120d3565b50346102995760a0366003190112610299576004356024356001600160401b0381116114cc5761242b903690600401613490565b906044356001600160401b03811161263c5761244b903690600401613490565b90916064356001600160401b0381116126385761246c903690600401613490565b939091612477613de6565b61247f6140ec565b6124a1876102fc815f52600260205263ffffffff600560405f20015416151590565b8386148061262f575b15612620578515612620579286885260026020526124ca604089206135ce565b9473__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__9189805b8981106125225750897ff6629d92c7a8d4e7e77619bdb488fb945a40c60d45bb71fbaa3e2f76342f7b6360408b81519081526084356020820152a280f35b61252d818b8a613d02565b35612539828589613d02565b35908c61254784888c613d02565b35946125538d84613e19565b61255d8d85613e19565b61256b8484818113156136a8565b6125768d8585613eb6565b928252600360205260408220908a3b156114cc576040516330f27d1f60e01b8152600481019290925263ffffffff90811660248301529290921660448301526064820186905280826084818c5af4918215612613578f926125f6575b50505f516020615e175f395f51905f526020600196604051908152a4018a906124e4565b819250906126039161341e565b61260f578c8e5f6125d2565b8d80fd5b50604051903d90823e3d90fd5b63512509d360e11b8852600488fd5b508486146124aa565b8680fd5b8480fd5b50346102995780600319360112610299577f00000000000000000000000000000000000000000000000000000000000000006001600160a01b031630036126985760206040515f516020615e575f395f51905f528152f35b63703e46dd60e11b8152600490fd5b506040366003190112610299576126bc613390565b906024356001600160401b03811161112f573660238201121561112f576126ed90369060248160040135910161345a565b6001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001630811490811561287b575b5061286c5761272f613de6565b6040516352d1902d60e01b8152926001600160a01b0381169190602085600481865afa80958596612838575b5061277457634c9c8ce360e01b84526004839052602484fd5b9091845f516020615e575f395f51905f5281036128265750813b15612814575f516020615e575f395f51905f5280546001600160a01b031916821790557fbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b8480a281518390156127fa5780836020610fcf95519101845af46127f4614023565b91615db8565b505050346128055780f35b63b398979f60e01b8152600490fd5b634c9c8ce360e01b8452600452602483fd5b632a87526960e21b8552600452602484fd5b9095506020813d602011612864575b816128546020938361341e565b8101031261263c5751945f61275b565b3d9150612847565b63703e46dd60e11b8252600482fd5b5f516020615e575f395f51905f52546001600160a01b0316141590505f612722565b5034610299576020366003190112610299576020906004356128d7816102fc815f52600260205263ffffffff600560405f20015416151590565b815260028252604090819020600901548151911c6001600160a01b03168152f35b50346102995780600319360112610299576008546040516001600160a01b039091168152602090f35b50346102995760403660031901126102995761293b613390565b6129436133a6565b5f516020615eb75f395f51905f52549160ff8360401c1615926001600160401b03811680159081612ba5575b6001149081612b9b575b159081612b92575b50612b835767ffffffffffffffff1981166001175f516020615eb75f395f51905f525583612b57575b506001600160a01b031680151580612b45575b15612b36576129ca615b50565b6129d2615b50565b6129db33613d75565b6129e3615b50565b6129eb615b50565b6129f3615b50565b6129fb615b50565b60015f516020615e975f395f51905f525560405163313ce56760e01b8152602081600481855afa8015612b2b578590612aee575b60ff91501660068103612ad757506bffffffffffffffffffffffff60a01b84541617835560018060a01b03166bffffffffffffffffffffffff60a01b60015416176001556001600455612a7f5780f35b68ff0000000000000000195f516020615eb75f395f51905f5254165f516020615eb75f395f51905f52557fc7f505b2f371ae2175ee4913f4499e1f2633a7b5936321eed1cdaeb6115181d2602060405160018152a180f35b6330946b1f60e21b85526004526006602452604484fd5b506020813d602011612b23575b81612b086020938361341e565b8101031261263c575160ff8116810361263c5760ff90612a2f565b3d9150612afb565b6040513d87823e3d90fd5b63d92e233d60e01b8452600484fd5b506001600160a01b03821615156129bd565b68ffffffffffffffffff191668010000000000000001175f516020615eb75f395f51905f52555f6129aa565b63f92ee8a960e01b8552600485fd5b9050155f612981565b303b159150612979565b85915061296f565b50346102995780600319360112610299576006546040516001600160a01b039091168152602090f35b503461029957612c53906020612beb36613376565b612bf6959295613de6565b612c18866102fc815f52600260205263ffffffff600560405f20015416151590565b85855260028452612c2b604086206135ce565b91612c368382613e19565b612c408383613e19565b612c4e8282818113156136a8565b613eb6565b938352600382526040808420905163049bebd960e31b8152600481019190915263ffffffff9182166024820152931660448401528280606481015b038173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4908115611d395790612cbf575b602090604051908152f35b506020813d602011612cea575b81612cd96020938361341e565b810103126106a05760209051612cb4565b3d9150612ccc565b503461029957612d2b906020612d0736613376565b612c18836102fc8198955f52600260205263ffffffff600560405f20015416151590565b938352600382526040808420905163694f552560e01b8152600481019190915263ffffffff918216602482015293166044840152828060648101612c8e565b5034610299578060031936011261029957612d83613de6565b5f516020615e775f395f51905f525460ff811615612e005760ff19165f516020615e775f395f51905f52557f5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa6020604051338152a1337ff5cbf596165cc457b2cd92e8d8450827ee314968160a5696402d75766fc52caf8280a280f35b638dfc202b60e01b8252600482fd5b5034610299576040366003190112610299576024612e2b613360565b60015460405163eb02c30160e01b815260048035908201529260a09184919082906001600160a01b03165afa9182156106ac5764e8d4a510009284926112949260209692612e93575b508151906040866001600160801b038986015193160293015191614254565b612ead91925060a03d60a011611202576111f4818361341e565b905f612e74565b5034610299578060031936011261029957602060405166038d7ea4c680008152f35b503461029957612ee53661334a565b90612eee6140ec565b612ef6614113565b60015460405163eb02c30160e01b815260048101839052906001600160a01b031660a082602481845afa918215612b2b57859261314c575b506020602491604051928380926331a9108f60e11b82528760048301525afa8015612b2b57612f70918691611df4575033906001600160a01b03168114613c82565b612f7a815161414b565b80515f52600260205260405f2090606081019064e8d4a510006001600160801b03835116028151906020830190612fe464e8d4a51000612fc4838551966040890197885191614254565b0480968651908c6001600160801b0387519189519351905016923361485b565b92858411613135579061301c929161300a612fff8689613cc8565b9a8b81811015613cd5565b85519251905190600689015493614a68565b6130268633614f65565b80151580613124575b60015488906001600160a01b0316803b1561112f578190602460405180948193630852cd8d60e31b83528c60048401525af180156106dd5761310d575b5096602097604051858152877f467bc11eddf702a2091fefc23d3064f17939ba1005bd43304f15604c9b6f2a9b8b3393a36130bd575b878760015f516020615e975f395f51905f5255604051908152f35b50905160099390930154604080515f81526020810194909452838101929092526001600160a01b03911c16606082015233905f516020615ed75f395f51905f5290608090a45f80808080806130a2565b886131179161341e565b875f126106d9575f61306c565b61313082610a69614fb4565b61302f565b60448a878663059b6caf60e41b8352600452602452fd5b602491925061316b60209160a03d60a011611202576111f4818361341e565b929150612f2e565b50346102995760206131b26131873661332c565b926131ad816102fc819594955f52600260205263ffffffff600560405f20015416151590565b613710565b6001600160801b0360405191168152f35b503461029957602036600319011261029957610fc7600435610fa9613de6565b5034610299576020366003190112610299576020610d00600435613f65565b50346106a0576132113661332c565b61321c939193613de6565b61323e826102fc815f52600260205263ffffffff600560405f20015416151590565b815f52600260205261327e61325560405f206135ce565b61325f8186613e19565b6132698187613e19565b6132778686818113156136a8565b8585613eb6565b73__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90845f52600360205260405f2091803b156106a0576040516330f27d1f60e01b8152600481019390935263ffffffff93841660248401529216604482015260648101839052905f90829060849082905af480156133215761330b575b5060205f516020615e175f395f51905f5291604051908152a480f35b6133189195505f9061341e565b5f9360206132ef565b6040513d5f823e3d90fd5b60809060031901126106a05760043590602435906044359060643590565b60409060031901126106a0576004359060243590565b602435906001600160801b03821682036106a057565b60609060031901126106a057600435906024359060443590565b600435906001600160a01b03821682036106a057565b602435906001600160a01b03821682036106a057565b60e435906001600160a01b03821682036106a057565b6101e081019081106001600160401b038211176133ee57604052565b634e487b7160e01b5f52604160045260245ffd5b61010081019081106001600160401b038211176133ee57604052565b90601f801991011681019081106001600160401b038211176133ee57604052565b6001600160401b0381116133ee57601f01601f191660200190565b9291926134668261343f565b91613474604051938461341e565b8294818452818301116106a0578281602093845f960137010152565b9181601f840112156106a0578235916001600160401b0383116106a0576020808501948460051b0101116106a057565b60609060031901126106a057600435906024356001600160801b03811681036106a0579060443590565b602435906001600160401b03821682036106a057565b604435906001600160401b03821682036106a057565b606435906001600160401b03821682036106a057565b608435906001600160401b03821682036106a057565b60a435906001600160401b03821682036106a057565b602060409281835280519182918282860152018484015e5f828201840152601f01601f1916010190565b60a09060031901126106a0576004359060243590604435906064356001600160801b03811681036106a0579060843590565b156135bc5750565b634cba20ef60e01b5f5260045260245ffd5b906040516135db816133d2565b6101c0600982946001600160401b03815460ff81161515865260ff8160081c1615156020870152818160101c16604087015260501c16606085015260018101546080850152600281015460a0850152600381015460c0850152600481015460e085015263ffffffff600582015416610100850152600681015461012085015260ff600782015463ffffffff811661014087015260201c161515610160850152600881015461018085015201546001600160401b0381166101a084015260018060a01b039060401c16910152565b156136b1575050565b631150381b60e11b5f5260045260245260445ffd5b81810392915f1380158285131691841216176136de57565b634e487b7160e01b5f52601160045260245ffd5b81156136fc570790565b634e487b7160e01b5f52601260045260245ffd5b928015613be357613758602093855f5260028552613738818561038e610f1460405f206135ce565b855f526002855261374b60405f206135ce565b9061012082015194613eb6565b5f868152600380875260408083206002015498835290875290819020905163694f552560e01b8152600481019190915263ffffffff928316602482015291166044820152928360648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4928315613321575f93613baf575b508315613ba0578215613b915764e8d4a510000273__$cbaf8988f3c8d5491808e1d52afb16035a$__936040516330ed1f5d60e01b8152836004820152670de0b6b3a76400006024820152602081604481895af480156133215783915f91613b5c575b50670de0b6b3a7640000935b613a19575050604051916330ed1f5d60e01b83528160048401526024830152602082604481885af49081156133215784925f926139e0575b506138819261387b91613cc8565b90613cc8565b91604051926316cf339960e21b845260048401526024830152602082604481865af4918215613321575f926139ac575b506040519163360816cf60e01b83526004830152602082602481865af4918215613321575f92613977575b5090604460209260405194859384926330ed1f5d60e01b8452600484015260248301525af48015613321575f90613940575b64e8d4a510009150046001600160801b038111613931576001600160801b031690565b639ac6cd8b60e01b5f5260045ffd5b506020813d60201161396f575b8161395a6020938361341e565b810103126106a05764e8d4a51000905161390e565b3d915061394d565b91506020823d6020116139a4575b816139926020938361341e565b810103126106a05790519060446138dc565b3d9150613985565b9091506020813d6020116139d8575b816139c86020938361341e565b810103126106a05751905f6138b1565b3d91506139bb565b925090506020823d602011613a11575b816139fd6020938361341e565b810103126106a0579051839161388161386d565b3d91506139f0565b909281841115613b5657815b6040516316cf339960e21b81528160048201528660248201526020816044818c5af4908115613321575f91613b25575b506040519063ec6e92cd60e01b825260048201526020816024818c5af4908115613321575f91613af4575b50604051926330ed1f5d60e01b8452600484015260248301526020826044818b5af48015613321575f90613ac1575b613aba925094613cc8565b9081613835565b506020823d8211613aec575b81613ada6020938361341e565b810103126106a057613aba9151613aaf565b3d9150613acd565b90506020813d8211613b1d575b81613b0e6020938361341e565b810103126106a057515f613a80565b3d9150613b01565b90506020813d8211613b4e575b81613b3f6020938361341e565b810103126106a057515f613a55565b3d9150613b32565b83613a25565b9150506020813d602011613b89575b81613b786020938361341e565b810103126106a0578290515f613829565b3d9150613b6b565b632dc1896b60e11b5f5260045ffd5b635fba374760e11b5f5260045ffd5b9092506020813d602011613bdb575b81613bcb6020938361341e565b810103126106a05751915f6137c6565b3d9150613bbe565b505050505f90565b908160a09103126106a0576040519060a082018281106001600160401b038211176133ee576040528051825260208101516020830152604081015160408301526060810151906001600160801b03821682036106a057608091606084015201516001600160401b03811681036106a057608082015290565b908160209103126106a057516001600160a01b03811681036106a05790565b15613c8a5750565b63d86ad9cf60e01b5f9081526001600160a01b0391909116600452602490fd5b5f198101919082116136de57565b6103e803906103e882116136de57565b919082039182116136de57565b15613cde575050565b63f6b30c7760e01b5f5260045260245260445ffd5b908160209103126106a0575190565b9190811015613d125760051b0190565b634e487b7160e01b5f52603260045260245ffd5b15613d2e5750565b6001600160801b0390633b59e48960e11b5f521660045260245ffd5b919082018092116136de57565b15613d60575050565b63f6daf99360e01b5f5260045260245260445ffd5b6001600160a01b03168015613dd3575f516020615e375f395f51905f5280546001600160a01b0319811683179091556001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e05f80a3565b631e4fbdf760e01b5f525f60045260245ffd5b5f516020615e375f395f51905f52546001600160a01b03163303613e0657565b63118cdaa760e01b5f523360045260245ffd5b60a082018051808312159081613e8d575b60c08501519115613e7457505060e0613e47613e529251846136c6565b9301928351906136f2565b1591519115613e5f575050565b6382fe647b60e01b5f5260045260245260445ffd5b83638a228b0d60e01b5f5260045260245260445260645ffd5b60c08501518413159150613e2a565b81156136fc57600160ff1b81145f198314166136de570590565b9290613ef690613eee613ecf60a08601968751906136c6565b9163ffffffff613ee560e0880194855190613e9c565b169651906136c6565b905190613e9c565b5f1981019081136001166136de5761010063ffffffff8092169301511680841080613f5c575b15613f425750818311613f2b57565b50906306fd47d960e41b5f5260045260245260445ffd5b828463727dbc1360e01b5f5260045260245260445260645ffd5b50808310613f1c565b60015460405163eb02c30160e01b8152600481019290925260a090829060249082906001600160a01b03165afa908115613321575f91614004575b5080515f526002602052613fb660405f206135ce565b602081015115613ffe5760806020830151910151809113159081613ff0575b5015613feb57606001516001600160801b031690565b505f90565b90506040820151135f613fd5565b50505f90565b61401d915060a03d60a011611202576111f4818361341e565b5f613fa0565b3d1561404d573d906140348261343f565b91614042604051938461341e565b82523d5f602084013e565b606090565b6006546001600160a01b031680156140d6575f8091604051368382378036810184815203915af4614081614023565b901561408a5790565b80511561409957602081519101fd5b60405162461bcd60e51b815260206004820152601560248201527413585b9859d95c91195b1959d85d1951985a5b1959605a1b6044820152606490fd5b6321f7ab5360e01b5f5260045ffd5b15613ba057565b60ff5f516020615e775f395f51905f52541661410457565b63d93c066560e01b5f5260045ffd5b60025f516020615e975f395f51905f52541461413c5760025f516020615e975f395f51905f5255565b633ee5aeb560e01b5f5260045ffd5b5f52600260205260405f205460ff8116156141a5576001600160401b038160101c1642106141965760501c6001600160401b0316421161418757565b63b2094b5960e01b5f5260045ffd5b630ee8c41760e31b5f5260045ffd5b635a90bb8d60e11b5f5260045ffd5b80156136fc575f190490565b81156136fc570490565b156141d25750565b635a0c51d560e11b5f526004526103e860245260445ffd5b156141f157565b6332103c0560e21b5f5260045ffd5b1561420757565b63fb65ff6360e01b5f5260045ffd5b1561421d57565b6367d96d3f60e11b5f5260045ffd5b5f1981146136de5760010190565b156142425750565b63087e358960e01b5f5260045260245ffd5b91610120939161427461426f855f52600260205260405f2090565b6135ce565b93614280858484613eb6565b96909501519461428f86615592565b908186116142a65750506142a395506157ab565b90565b9092508193506142d960026142c86020949897985f52600360205260405f2090565b0154945f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152961660448701528560648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4948515614600575f9561483a575b509261433b8293959215156140e5565b6143646143598561435461434f8286613d4a565b613caa565b6141c0565b6103e88111156141ca565b5f909291945f9273__$cbaf8988f3c8d5491808e1d52afb16035a$__925b8515158061482f575b1561481d578686111561481757865b6040516316cf339960e21b81526004810182905260248101859052602081604481895af4908115614600576143f3916020915f916147fa575b506040518093819263ec6e92cd60e01b8352600483019190602083019252565b0381895af49081156146005761443a916020915f916147dd575b506040518093819262094c6d60e81b835260048301919060206040840193670de0b6b3a764000081520152565b0381895af4908115614600575f916147bf575b50614457816141b4565b8a1161467e575b98602061449f9a82158015614667575b614477906141ea565b6040516380aeeeb360e01b81526004810184905260248101919091529a8b9081906044820190565b0381895af4998a15614600575f9a61463f575b50896144c16144c69286613cc8565b613d4a565b926144d2841515614200565b838111614505575b50806144fc92936144ef6144f6931515614216565b9997613cc8565b9461422c565b93949690614382565b60405162094c6d60e81b81526004810191909152602481018490529190602083604481895af492831561460057614560936020915f91614622575b506040518095819263360816cf60e01b8352600483019190602083019252565b0381895af4928315614600576145a3936020915f91614605575b506040516330ed1f5d60e01b815260048101889052602481019190915293849081906044820190565b0381895af4928315614600576144fc936144f6936145c8925f926145d0575b50613d4a565b9250906144da565b6145f291925060203d81116145f9575b6145ea818361341e565b810190613cf3565b905f6145c2565b503d6145e0565b613321565b61461c9150823d81116145f9576145ea818361341e565b5f61457a565b6146399150823d81116145f9576145ea818361341e565b5f614540565b6144c19a509061465f6144c69260203d81116145f9576145ea818361341e565b9a50906144b2565b50614477614674846141b4565b821115905061446e565b505061469461468c86613cb8565b87858b615643565b8681116147b8575b6040516316cf339960e21b815260048101829052602481018590529860208a604481895af4998a15614600576146f69a6020915f9161479b575b50604051809c819263ec6e92cd60e01b8352600483019190602083019252565b0381895af4998a156146005761473d9a6020915f9161477e575b50604051809c819262094c6d60e81b835260048301919060206040840193670de0b6b3a764000081520152565b0381895af4998a156146005761449f9a6020915f91614761575b50919a505061445e565b6147789150823d81116145f9576145ea818361341e565b5f614757565b6147959150823d81116145f9576145ea818361341e565b5f614710565b6147b29150823d81116145f9576145ea818361341e565b5f6146d6565b508561469c565b6147d7915060203d81116145f9576145ea818361341e565b5f61444d565b6147f49150823d81116145f9576145ea818361341e565b5f61440d565b6148119150823d81116145f9576145ea818361341e565b5f6143d3565b8561439a565b9650505050506142a39150801561423a565b506103e8851061438b565b61485491955060203d6020116145f9576145ea818361341e565b935f61432b565b9092949194835f52600260205260018060a01b03600960405f20015460401c1690811561497357602095610104946040519461489686613402565b60018060a01b0316855287850196875260408501988952606085019283526001600160801b03608086019216825260a085019081526001600160801b0360c08601925f845260e08701945f86526040519b8c9a8b9963436f6e2160e01b8b5260018060a01b0390511660048b01525160248a0152516044890152516064880152511660848601525160a485015251151560c48401525160e48301525afa908115613321575f91614944575090565b90506020813d60201161496b575b8161495f6020938361341e565b810103126106a0575190565b3d9150614952565b505050505050505f90565b9092949194835f52600260205260018060a01b03600960405f20015460401c169081156149735760209561010494604051946149b986613402565b60018060a01b0316855287850196875260408501988952606085019283526001600160801b03608086019216825260a085019081526001600160801b0360c08601926001845260e08701945f86526040519b8c9a8b9963436f6e2160e01b8b5260018060a01b0390511660048b01525160248a0152516044890152516064880152511660848601525160a485015251151560c48401525160e48301525afa908115613321575f91614944575090565b91939092825f526002602052614a8a614a8360405f206135ce565b8686613eb6565b9091614a9584615592565b808211614cb6575073__$cbaf8988f3c8d5491808e1d52afb16035a$__93604051916316cf339960e21b835260048301526024820152602081604481875af4908115613321575f91614c84575b506040519063ec6e92cd60e01b82526004820152602081602481875af48015613321575f90614c51575b6020915060446040518096819362094c6d60e81b8352670de0b6b3a7640000600484015260248301525af4928315613321575f93614c1d575b50662386f26fc1000083101580614c0a575b15614bfb5773__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__90845f52600360205260405f2091803b156106a0576040516330f27d1f60e01b8152600481019390935263ffffffff9384166024840152921660448201526064810183905291905f90839060849082905af4908115613321575f516020615e175f395f51905f5292602092614beb575b50604051908152a4565b5f614bf59161341e565b5f614be1565b63a2f9e7b560e01b5f5260045ffd5b5068056bc75e2d63100000831115614b57565b9092506020813d602011614c49575b81614c396020938361341e565b810103126106a05751915f614b45565b3d9150614c2c565b506020813d602011614c7c575b81614c6b6020938361341e565b810103126106a05760209051614b0c565b3d9150614c5e565b90506020813d602011614cae575b81614c9f6020938361341e565b810103126106a057515f614ae2565b3d9150614c92565b97939490614cc989829995989499613d4a565b5f1981019081116136de5789614cde916141c0565b6103e881116141d2575073__$cbaf8988f3c8d5491808e1d52afb16035a$__9894975f9573__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__925b80151580614f5a575b15614f395781811115614f32578b825b60208b6044604051809581936316cf339960e21b835286600484015260248301525af48015613321578e925f91614efc575b5060209060246040518095819363ec6e92cd60e01b835260048301525af48015613321578e925f91614ec6575b50806020915060446040518095819362094c6d60e81b8352670de0b6b3a7640000600484015260248301525af4918215613321575f92614e93575b50662386f26fc1000082101580614e80575b15614bfb57865f52600360205260405f2092863b156106a0576040516330f27d1f60e01b8152600481019490945263ffffffff8d8116602486015286166044850152606484018390525f846084818a5af49384156133215789895f516020615e175f395f51905f526020614e64978f95614e6a9a614e70575b50604051908152a4613cc8565b9761422c565b96614d19565b5f614e7a9161341e565b5f614e57565b5068056bc75e2d63100000821115614dde565b9091506020813d8211614ebe575b81614eae6020938361341e565b810103126106a05751905f614dcc565b3d9150614ea1565b9250506020823d8211614ef4575b81614ee16020938361341e565b810103126106a05760208e925190614d91565b3d9150614ed4565b9250506020823d8211614f2a575b81614f176020938361341e565b810103126106a05760208e925190614d64565b3d9150614f0a565b8b81614d32565b999a50505050505050505050614f4b57565b6332581cb160e01b5f5260045ffd5b506103e88810614d22565b81614f6e575050565b5f5460405163a9059cbb60e01b60208201526001600160a01b039283166024820152604480820194909452928352614fb2929116614fad60648361341e565b615d60565b565b6008546001600160a01b03168015614fc95790565b505f516020615e375f395f51905f52546001600160a01b031690565b15614fee575050565b6339bff21b60e01b5f5260045260245260445ffd5b9290916101209261501f61426f865f52600260205260405f2090565b9461502b868484613eb6565b95909601519461503a86615592565b9081861161504e5750506142a39550615b7b565b9350949581925061507f600261506e6020945f52600360205260405f2090565b0154935f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152931660448401528260648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4918215614600575f92615499575b5090916150df8215156140e5565b6150f36143598561435461434f8286613d4a565b90915f9073__$cbaf8988f3c8d5491808e1d52afb16035a$__825b8415158061548e575b1561547b5761515591908786111561547557875b6040516316cf339960e21b815260048101829052602481018b905293602090859081906044820190565b0381865af49384156146005761518f946020915f91615430575b506040518096819263ec6e92cd60e01b8352600483019190602083019252565b0381865af4938415614600575f94615455575b506151ac846141b4565b8511615377575b60206151f39486158015615360575b6151cb906141ea565b6040516380aeeeb360e01b815260048101889052602481019190915294859081906044820190565b0381865af4938415614600575f94615330575b50602061521c856144c16152519697988c613cc8565b9861522a8a82808211614fe5565b60405162094c6d60e81b8152600481018b9052602481019190915293849081906044820190565b0381875af49283156146005761528a936020915f9161462257506040518095819263360816cf60e01b8352600483019190602083019252565b0381875af4928315614600576152cd936020915f91615313575b506040516330ed1f5d60e01b8152600481018d9052602481019190915293849081906044820190565b0381875af49283156146005761530a93615304936152f1925f926145d05750613d4a565b976152fd821515614216565b9496613cc8565b9361422c565b9293919461510e565b61532a9150823d81116145f9576145ea818361341e565b5f6152a4565b61525193945061521c6144c196615355602093843d81116145f9576145ea818361341e565b969550965050615206565b506151cb61536d886141b4565b82111590506151c2565b50915061538e61538685613cb8565b868a86615643565b9185831161544d575b6040516316cf339960e21b815260048101849052602481018a905292602084604481865af4938415614600576153f0946020915f9161543057506040518096819263ec6e92cd60e01b8352600483019190602083019252565b0381865af4938415614600576151f3946020915f91615413575b509450506151b3565b61542a9150823d81116145f9576145ea818361341e565b5f61540a565b6154479150823d81116145f9576145ea818361341e565b5f61516f565b859250615397565b61546e91945060203d81116145f9576145ea818361341e565b925f6151a2565b8561512b565b965050505090506142a39150801561423a565b506103e88410615117565b6154b391925060203d6020116145f9576145ea818361341e565b905f6150d1565b9190806154c657509050565b5f546040516370a0823160e01b81526001600160a01b039485166004820181905290949092911690602085602481855afa948515613321575f9561555e575b5080851061554357614fb2939450604051926323b872dd60e01b60208501526024840152306044840152606483015260648252614fad60848361341e565b92505063db42144d60e01b5f5260045260245260445260645ffd5b9094506020813d60201161558a575b8161557a6020938361341e565b810103126106a05751935f615505565b3d915061556d565b604051906330ed1f5d60e01b82526004820152670de0b6b3a7640000602482015260208160448173__$cbaf8988f3c8d5491808e1d52afb16035a$__5af4908115613321575f91615611575b505f1981019081116136de578015613feb5761560164e8d4a51000820682613cc8565b90811561560c575090565b905090565b90506020813d60201161563b575b8161562c6020938361341e565b810103126106a057515f6155de565b3d915061561f565b9091939280156157a6576156578186613d4a565b5f198101919082116136de5761566c916141c0565b91821561579d575b6040516330ed1f5d60e01b815260048101829052670de0b6b3a7640000602482015273__$cbaf8988f3c8d5491808e1d52afb16035a$__92602082604481875af4918215613321575f92615768575b50602060449294604051938480926330ed1f5d60e01b82528760048301526802b5e3af16b188000060248301525af4918215613321575f92615734575b5011615729575b50808210156157215750915b80831161571d5750565b9150565b905091615713565b600a9150045f615707565b9091506020813d602011615760575b816157506020938361341e565b810103126106a05751905f615700565b3d9150615743565b91506020823d602011615795575b816157836020938361341e565b810103126106a05790519060206156c3565b3d9150615776565b60019250615674565b505050565b9091926157c361426f835f52600260205260405f2090565b9060026157d8845f52600360205260405f2090565b01546040516316cf339960e21b81526004810183905260248101889052909573__$cbaf8988f3c8d5491808e1d52afb16035a$__9591949091906020866044818a5af495861561460057615850966020915f91615b33575b506040518098819263ec6e92cd60e01b8352600483019190602083019252565b03818a5af495861561460057615897966020915f91615b16575b506040518098819262094c6d60e81b835260048301919060206040840193670de0b6b3a764000081520152565b03818a5af4948515614600576020965f96615af3575b506158b9908484613eb6565b96906158cd835f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152971660448801528660648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4958615614600575f96615ad2575b50615929856141b4565b8611615ac0575050505090602061596e926159448387613cc8565b6040516380aeeeb360e01b8152600481019490945260248401919091529192839081906044820190565b0381865af49081156146005761598a925f92615aa65750613d4a565b91615996831515614200565b82811115613be35760405162094c6d60e81b815260048101919091526024810192909252602082604481845af4918215614600576159f8926020915f91615a89575b506040518094819263360816cf60e01b8352600483019190602083019252565b0381845af490811561460057615a3c936020935f93615a6a575b506040518095819482936330ed1f5d60e01b84526004840160209093929193604081019481520152565b03915af4908115614600575f91615a51575090565b6142a3915060203d6020116145f9576145ea818361341e565b615a82919350843d86116145f9576145ea818361341e565b915f615a12565b615aa09150823d84116145f9576145ea818361341e565b5f6159d8565b6145f291925060203d6020116145f9576145ea818361341e565b93509350935093506142a39450614254565b615aec91965060203d6020116145f9576145ea818361341e565b945f61591f565b6158b9919650615b0f90883d8a116145f9576145ea818361341e565b95906158ad565b615b2d9150823d84116145f9576145ea818361341e565b5f61586a565b615b4a9150823d84116145f9576145ea818361341e565b5f615830565b60ff5f516020615eb75f395f51905f525460401c1615615b6c57565b631afcd79f60e31b5f5260045ffd5b909192615b9361426f835f52600260205260405f2090565b906002615ba8845f52600360205260405f2090565b01546040516316cf339960e21b81526004810183905260248101889052909573__$cbaf8988f3c8d5491808e1d52afb16035a$__9591949091906020866044818a5af495861561460057615c1f966020915f91615b3357506040518098819263ec6e92cd60e01b8352600483019190602083019252565b03818a5af4948515614600576020965f96615d26575b50615c41908484613eb6565b9690615c55835f52600360205260405f2090565b60405163694f552560e01b8152600481019190915263ffffffff9182166024820152971660448801528660648173__$e8b8ff73fdf5e99c3df6a4b39aa1f5b319$__5af4958615614600575f96615d05575b50615cb38815156140e5565b615cbc856141b4565b8611615cf35750505050906020615cd7926159448387613cc8565b0381865af490811561460057615996925f92615aa65750613d4a565b93509350935093506142a39450615003565b615d1f91965060203d6020116145f9576145ea818361341e565b945f615ca7565b615c41919650615d4290883d8a116145f9576145ea818361341e565b9590615c35565b8015613feb5764e8d4a510006001915f1901040190565b905f602091828151910182855af115613321575f513d615daf57506001600160a01b0381163b155b615d8f5750565b635274afe760e01b5f9081526001600160a01b0391909116600452602490fd5b60011415615d88565b90615ddc5750805115615dcd57602081519101fd5b63d6bda27560e01b5f5260045ffd5b81511580615e0d575b615ded575090565b639996b31560e01b5f9081526001600160a01b0391909116600452602490fd5b50803b15615de556fe221f633c06e4399f005a7cec7ba7c4ff189e3fe19092cbafe32a5f176ffc797f9016d09d72d40fdae2fd8ceac6b6234c7706214fd39c1cd1e609a0528c199300360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbccd5ed15c6e187e77e9aee88184c21f4f2182ab5827cb3b7e07fbedcd63f033009b779b17422d0df92223018b32b4d1fa46e071723d6817e2486d003becc55f00f0c57e16840df040f15088dc2f81fe391c3923bec73e23a9662efc9c229c6a00a463e7bf86601fea7733629096bc1456783a5ad3116186ae8b59fbefe5d0c04ea164736f6c634300081e000a",
+  "linkReferences": {
+    "contracts/libraries/FixedPointMath.sol": {
+      "FixedPointMathU": [
+        {
+          "length": 20,
+          "start": 1114
+        },
+        {
+          "length": 20,
+          "start": 2081
+        },
+        {
+          "length": 20,
+          "start": 2144
+        },
+        {
+          "length": 20,
+          "start": 6131
+        },
+        {
+          "length": 20,
+          "start": 7087
+        },
+        {
+          "length": 20,
+          "start": 7150
+        },
+        {
+          "length": 20,
+          "start": 14346
+        },
+        {
+          "length": 20,
+          "start": 17307
+        },
+        {
+          "length": 20,
+          "start": 19149
+        },
+        {
+          "length": 20,
+          "start": 19736
+        },
+        {
+          "length": 20,
+          "start": 20775
+        },
+        {
+          "length": 20,
+          "start": 21993
+        },
+        {
+          "length": 20,
+          "start": 22214
+        },
+        {
+          "length": 20,
+          "start": 22567
+        },
+        {
+          "length": 20,
+          "start": 23543
+        }
+      ]
+    },
+    "contracts/libraries/LazyMulSegmentTree.sol": {
+      "LazyMulSegmentTree": [
+        {
+          "length": 20,
+          "start": 1249
+        },
+        {
+          "length": 20,
+          "start": 2216
+        },
+        {
+          "length": 20,
+          "start": 2316
+        },
+        {
+          "length": 20,
+          "start": 6268
+        },
+        {
+          "length": 20,
+          "start": 7222
+        },
+        {
+          "length": 20,
+          "start": 7322
+        },
+        {
+          "length": 20,
+          "start": 9467
+        },
+        {
+          "length": 20,
+          "start": 11456
+        },
+        {
+          "length": 20,
+          "start": 12974
+        },
+        {
+          "length": 20,
+          "start": 14289
+        },
+        {
+          "length": 20,
+          "start": 17206
+        },
+        {
+          "length": 20,
+          "start": 19340
+        },
+        {
+          "length": 20,
+          "start": 19762
+        },
+        {
+          "length": 20,
+          "start": 20700
+        },
+        {
+          "length": 20,
+          "start": 22826
+        },
+        {
+          "length": 20,
+          "start": 23730
+        }
+      ]
+    }
+  },
+  "deployedLinkReferences": {
+    "contracts/libraries/FixedPointMath.sol": {
+      "FixedPointMathU": [
+        {
+          "length": 20,
+          "start": 1068
+        },
+        {
+          "length": 20,
+          "start": 2035
+        },
+        {
+          "length": 20,
+          "start": 2098
+        },
+        {
+          "length": 20,
+          "start": 6085
+        },
+        {
+          "length": 20,
+          "start": 7041
+        },
+        {
+          "length": 20,
+          "start": 7104
+        },
+        {
+          "length": 20,
+          "start": 14300
+        },
+        {
+          "length": 20,
+          "start": 17261
+        },
+        {
+          "length": 20,
+          "start": 19103
+        },
+        {
+          "length": 20,
+          "start": 19690
+        },
+        {
+          "length": 20,
+          "start": 20729
+        },
+        {
+          "length": 20,
+          "start": 21947
+        },
+        {
+          "length": 20,
+          "start": 22168
+        },
+        {
+          "length": 20,
+          "start": 22521
+        },
+        {
+          "length": 20,
+          "start": 23497
+        }
+      ]
+    },
+    "contracts/libraries/LazyMulSegmentTree.sol": {
+      "LazyMulSegmentTree": [
+        {
+          "length": 20,
+          "start": 1203
+        },
+        {
+          "length": 20,
+          "start": 2170
+        },
+        {
+          "length": 20,
+          "start": 2270
+        },
+        {
+          "length": 20,
+          "start": 6222
+        },
+        {
+          "length": 20,
+          "start": 7176
+        },
+        {
+          "length": 20,
+          "start": 7276
+        },
+        {
+          "length": 20,
+          "start": 9421
+        },
+        {
+          "length": 20,
+          "start": 11410
+        },
+        {
+          "length": 20,
+          "start": 12928
+        },
+        {
+          "length": 20,
+          "start": 14243
+        },
+        {
+          "length": 20,
+          "start": 17160
+        },
+        {
+          "length": 20,
+          "start": 19294
+        },
+        {
+          "length": 20,
+          "start": 19716
+        },
+        {
+          "length": 20,
+          "start": 20654
+        },
+        {
+          "length": 20,
+          "start": 22780
+        },
+        {
+          "length": 20,
+          "start": 23684
+        }
+      ]
+    }
+  }
+}

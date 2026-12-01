@@ -1,0 +1,476 @@
+"use client";
+
+import { useAppKit, useAppKitAccount } from "@reown/appkit/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  PERP_MARKETS,
+  fetchCtxs,
+  fmtPx,
+  coinIcon,
+  fmtUsd,
+  getPerp,
+  subscribeCtx,
+  subscribeMids,
+  type AssetCtx,
+  type PerpMarket,
+} from "../../../lib/hl";
+import BookPanel from "./book";
+import PerpChart from "./chart";
+import OrderForm from "./order-form";
+import { themeVars } from "./theme";
+
+function useMarketData(market: PerpMarket) {
+  const [ctxs, setCtxs] = useState<Record<string, AssetCtx>>({});
+  const [mids, setMids] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const load = () => fetchCtxs(ctrl.signal).then((c) => !ctrl.signal.aborted && setCtxs((p) => ({ ...p, ...c }))).catch(() => {});
+    void load();
+    const t = window.setInterval(load, 30_000);
+    const offA = subscribeMids("", (m) => setMids((p) => ({ ...p, ...m })));
+    const offB = subscribeMids("xyz", (m) => setMids((p) => ({ ...p, ...m })));
+    return () => {
+      ctrl.abort();
+      window.clearInterval(t);
+      offA();
+      offB();
+    };
+  }, []);
+
+  const szDecimals = ctxs[market.coin]?.szDecimals;
+  useEffect(() => {
+    if (szDecimals == null) return;
+    return subscribeCtx(market.coin, szDecimals, (c) => setCtxs((p) => ({ ...p, [market.coin]: c })));
+  }, [market.coin, szDecimals]);
+
+  return { ctxs, mids };
+}
+
+export default function PerpTerminal({ symbol, preview = false }: { symbol: string; preview?: boolean }) {
+  const [marketId, setMarketId] = useState(() => getPerp(symbol).id);
+  const market = getPerp(marketId);
+  const router = useRouter();
+  const { ctxs, mids } = useMarketData(market);
+  const ctx = ctxs[market.coin] ?? null;
+  const szDecimals = ctx?.szDecimals ?? 4;
+
+  useEffect(() => {
+    if (preview) return;
+    document.title = ctx ? `${fmtPx(ctx.markPx, szDecimals)} · ${market.id}-USD · Encrypted Finance` : `${market.id}-USD · Encrypted Finance`;
+  }, [ctx, market.id, szDecimals, preview]);
+
+  const pick = (id: string) => {
+    setMarketId(id);
+    if (!preview) router.replace(`/trade/${id}`, { scroll: false });
+  };
+
+  return (
+    <div
+      style={themeVars}
+      className={`flex flex-col bg-[var(--bg)] text-[var(--paper)] ${preview ? "pointer-events-none h-full overflow-hidden rounded-2xl border border-white/10" : "min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"}`}
+    >
+      <Header preview={preview} />
+      <div
+        className={`flex min-h-0 flex-col ${preview ? "flex-1 flex-row" : "lg:h-[calc(100dvh-3.5rem-2.25rem)] lg:flex-row"}`}
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <MarketBar market={market} ctx={ctx} ctxs={ctxs} mids={mids} onPick={pick} />
+          <div
+            className={`grid min-h-0 flex-1 gap-px bg-[var(--line)] ${preview ? "grid-cols-[minmax(0,7fr)_minmax(0,3fr)]" : "grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"}`}
+          >
+            <Panel className={preview ? "" : "h-[480px] lg:h-auto"}>
+              <PerpChart market={market} szDecimals={szDecimals} />
+            </Panel>
+            <Panel className={preview ? "" : "hidden lg:block lg:h-auto"}>
+              <BookPanel key={market.id} market={market} szDecimals={szDecimals} />
+            </Panel>
+          </div>
+        </div>
+        <aside
+          className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[310px] lg:overflow-y-auto lg:border-l"}`}
+        >
+          <OrderForm key={market.id} market={market} ctx={ctx} preview={preview} />
+        </aside>
+      </div>
+      {preview ? null : (
+        <>
+          <section className="hidden h-[230px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:block">
+            <BottomTabs />
+          </section>
+          <section className="h-[620px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:hidden">
+            <BottomTabs mobile market={market} szDecimals={szDecimals} />
+          </section>
+          <Ticker ctxs={ctxs} mids={mids} current={market.id} onPick={pick} />
+          <MobileTrade market={market} ctx={ctx} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Panel({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  return <section className={`min-h-0 min-w-0 overflow-hidden bg-[var(--panel)] ${className}`}>{children}</section>;
+}
+
+function Header({ preview }: { preview: boolean }) {
+  const { open } = useAppKit();
+  const { isConnected, address } = useAppKitAccount();
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-6 border-b border-[var(--line)] px-4">
+      <Link href="/" aria-label="Encrypted Finance home" className="shrink-0">
+        <img src="/logo.png" alt="Encrypted Finance" className="h-8 w-8" />
+      </Link>
+      <nav className="hidden items-center gap-5 text-[13.5px] sm:flex" aria-label="App">
+        <span className="text-[var(--paper)]">Trade</span>
+      </nav>
+      <button
+        type="button"
+        onClick={() => !preview && open(isConnected ? { view: "Account" } : undefined)}
+        className="ml-auto h-9 rounded-lg bg-[var(--paper)] px-4 text-[13px] font-semibold text-[#161616] transition-[filter] hover:brightness-95"
+      >
+        {isConnected && address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "Connect"}
+      </button>
+    </header>
+  );
+}
+
+function Badge({ market, size = 22 }: { market: PerpMarket; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!failed)
+    return (
+      <img
+        src={coinIcon(market.coin)}
+        alt=""
+        aria-hidden
+        width={size}
+        height={size}
+        onError={() => setFailed(true)}
+        className="shrink-0 rounded-full object-contain"
+        style={{ width: size, height: size }}
+      />
+    );
+  return (
+    <span
+      className="grid shrink-0 place-items-center rounded-full font-semibold text-white"
+      style={{ width: size, height: size, background: market.color, fontSize: size * 0.42 }}
+      aria-hidden
+    >
+      {market.id.slice(0, 1)}
+    </span>
+  );
+}
+
+function useCountdown() {
+  // null on the server and first client render so hydration matches
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const t = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(t);
+    };
+  }, []);
+  if (now == null) return "—";
+  const left = 3_600_000 - (now % 3_600_000);
+  const m = Math.floor(left / 60_000);
+  const s = Math.floor((left % 60_000) / 1000);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function MarketBar({
+  market,
+  ctx,
+  ctxs,
+  mids,
+  onPick,
+}: {
+  market: PerpMarket;
+  ctx: AssetCtx | null;
+  ctxs: Record<string, AssetCtx>;
+  mids: Record<string, number>;
+  onPick: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const countdown = useCountdown();
+  const sz = ctx?.szDecimals ?? 4;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const change = ctx ? ctx.markPx - ctx.prevDayPx : 0;
+  const pct = ctx && ctx.prevDayPx ? (change / ctx.prevDayPx) * 100 : 0;
+  const up = change >= 0;
+
+  return (
+    <div className="flex shrink-0 items-center gap-7 overflow-x-auto border-b border-[var(--line)] bg-[var(--bg)] px-4 py-3.5 [scrollbar-width:none]">
+      <div ref={ref} className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[var(--raised)]"
+        >
+          <Badge key={market.id} market={market} size={30} />
+          <span className="text-[20px] font-semibold tracking-[-0.02em]">{market.id}/USD</span>
+          <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--mist)]" aria-hidden>
+            <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </button>
+        {open ? (
+          <div className="fixed top-[8rem] left-4 z-50 w-[340px] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--raised)] shadow-2xl">
+            <div className="grid grid-cols-[1fr_auto_auto] gap-3 border-b border-[var(--line)] px-3 py-2 text-[11px] text-[var(--dim)]">
+              <span>Market</span>
+              <span className="w-24 text-right">Price</span>
+              <span className="w-16 text-right">24h</span>
+            </div>
+            {PERP_MARKETS.map((m) => {
+              const c = ctxs[m.coin];
+              const p = mids[m.coin] ?? c?.markPx;
+              const ch = c && c.prevDayPx ? ((c.markPx - c.prevDayPx) / c.prevDayPx) * 100 : 0;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    onPick(m.id);
+                    setOpen(false);
+                  }}
+                  className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-2 text-left text-[13px] hover:bg-white/5 ${m.id === market.id ? "bg-white/5" : ""}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Badge market={m} size={22} />
+                    <span>{m.id}</span>
+                    <span className="text-[11px] text-[var(--dim)]">{m.kind === "stock" ? "Stock" : ""}</span>
+                  </span>
+                  <span className="w-24 text-right tabular-nums">{fmtPx(p, c?.szDecimals)}</span>
+                  <span className={`w-16 text-right tabular-nums ${ch >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}`}>
+                    {ch >= 0 ? "+" : ""}
+                    {ch.toFixed(2)}%
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+      <Stat label="Mark" value={fmtPx(ctx?.markPx, sz)} />
+      <Stat
+        label="24h Change"
+        value={ctx ? `${up ? "+" : ""}${fmtPx(change, sz)} / ${up ? "+" : ""}${pct.toFixed(2)}%` : "—"}
+        tone={ctx ? (up ? "long" : "short") : undefined}
+      />
+      <Stat label="24h Volume" value={ctx ? fmtUsd(ctx.dayNtlVlm, true) : "—"} />
+      <Stat label="Open Interest" value={ctx ? fmtUsd(ctx.openInterest * ctx.markPx, true) : "—"} />
+      <Stat label="Oracle" value={fmtPx(ctx?.oraclePx, sz)} />
+      <Stat
+        label="Funding / 1h"
+        value={ctx ? `${(ctx.funding * 100).toFixed(4)}%` : "—"}
+        tone={ctx ? (ctx.funding >= 0 ? "long" : "short") : undefined}
+      />
+      <Stat label="Next funding" value={countdown} />
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "long" | "short" }) {
+  return (
+    <div className="shrink-0">
+      <p className="text-[12px] text-[var(--mist)]">{label}</p>
+      <p
+        className={`mt-1 text-[14.5px] tabular-nums ${tone === "long" ? "text-[var(--long)]" : tone === "short" ? "text-[var(--short)]" : "text-[var(--paper)]"}`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+const TABS = ["Positions", "Open Orders", "Trade History", "Order History", "Funding History"] as const;
+const COLS: Record<(typeof TABS)[number], string[]> = {
+  Positions: ["Market", "Size", "Value", "Entry", "Mark", "PnL", "Liq. Price", "Margin"],
+  "Open Orders": ["Time", "Market", "Type", "Side", "Price", "Size", "Filled"],
+  "Trade History": ["Time", "Market", "Side", "Price", "Size", "Fee", "PnL"],
+  "Order History": ["Time", "Market", "Type", "Side", "Price", "Size", "Status"],
+  "Funding History": ["Time", "Market", "Size", "Rate", "Payment"],
+};
+
+const BOOK_TABS = ["Order Book", "Recent Trades"] as const;
+type BottomTab = (typeof TABS)[number] | (typeof BOOK_TABS)[number];
+
+function BottomTabs({ mobile = false, market, szDecimals = 4 }: { mobile?: boolean; market?: PerpMarket; szDecimals?: number }) {
+  const tabs: readonly BottomTab[] = mobile ? [...TABS, ...BOOK_TABS] : TABS;
+  const [tab, setTab] = useState<BottomTab>("Positions");
+  const { isConnected } = useAppKitAccount();
+  const cols = useMemo(() => (tab === "Order Book" || tab === "Recent Trades" ? [] : COLS[tab]), [tab]);
+  const bookView = tab === "Order Book" ? "book" : tab === "Recent Trades" ? "trades" : null;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--line)] px-2 text-[12.5px] [scrollbar-width:none]">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={`relative h-full shrink-0 px-2.5 transition-colors ${tab === t ? "text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
+          >
+            {t}
+            {tab === t ? <span className="absolute inset-x-2 bottom-0 h-px bg-[var(--stone)]" /> : null}
+          </button>
+        ))}
+      </div>
+      {bookView && market ? (
+        <div className="min-h-0 flex-1">
+          <BookPanel key={market.id} market={market} szDecimals={szDecimals} fixedTab={bookView} />
+        </div>
+      ) : (
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div className="grid min-w-[640px] px-4 py-2 text-[11px] text-[var(--dim)]" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0,1fr))` }}>
+          {cols.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </div>
+        <p className="py-8 text-center text-[13px] text-[var(--mist)]">
+          {isConnected ? "Nothing here yet." : "Connect your wallet to see your activity."}
+        </p>
+      </div>
+      )}
+    </div>
+  );
+}
+
+function Ticker({
+  ctxs,
+  mids,
+  current,
+  onPick,
+}: {
+  ctxs: Record<string, AssetCtx>;
+  mids: Record<string, number>;
+  current: string;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <footer className="sticky bottom-0 z-30 hidden h-9 lg:flex shrink-0 items-center gap-4 border-t border-[var(--line)] bg-[var(--panel)] px-4 text-[12px]">
+      <span className="flex shrink-0 items-center gap-1.5 text-[var(--long)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--long)]" aria-hidden />
+        Live
+      </span>
+      <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto [scrollbar-width:none]">
+        {PERP_MARKETS.map((m) => {
+          const c = ctxs[m.coin];
+          const p = mids[m.coin] ?? c?.markPx;
+          const ch = c && c.prevDayPx ? ((c.markPx - c.prevDayPx) / c.prevDayPx) * 100 : 0;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onPick(m.id)}
+              className={`shrink-0 tabular-nums ${m.id === current ? "text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
+            >
+              <span className="font-medium">{m.id}</span> {fmtPx(p, c?.szDecimals)}{" "}
+              <span className={ch >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}>
+                {ch >= 0 ? "+" : ""}
+                {ch.toFixed(2)}%
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <a
+        href="https://x.com/EncryptedFi"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="X"
+        className="shrink-0 text-[var(--mist)] hover:text-[var(--paper)]"
+      >
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden>
+          <path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20Z" />
+        </svg>
+      </a>
+    </footer>
+  );
+}
+
+/** Phones: Buy / Sell bar pinned to the bottom; either button opens the order form as a sheet. */
+function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null }) {
+  const [side, setSide] = useState<"long" | "short" | null>(null);
+
+  useEffect(() => {
+    if (!side) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSide(null);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [side]);
+
+  return (
+    <>
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-[var(--line)] bg-[var(--bg)]/95 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+        <button
+          type="button"
+          onClick={() => setSide("long")}
+          className="h-12 rounded-xl bg-[var(--long)] text-[15px] font-semibold text-[#0f0f0f]"
+        >
+          Buy / Long
+        </button>
+        <button
+          type="button"
+          onClick={() => setSide("short")}
+          className="h-12 rounded-xl bg-[var(--short)] text-[15px] font-semibold text-[#0f0f0f]"
+        >
+          Sell / Short
+        </button>
+      </div>
+      {side
+        ? createPortal(
+            <div style={themeVars} className="lg:hidden">
+              <div className="fixed inset-0 z-[90] bg-black/60" aria-hidden onClick={() => setSide(null)} />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Trade ${market.id}`}
+                className="fixed inset-x-0 bottom-0 z-[91] flex max-h-[88dvh] animate-[sheet-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-2xl border-t border-[var(--line)] bg-[var(--panel)] text-[var(--paper)] shadow-[0_-16px_48px_rgba(0,0,0,0.6)]"
+              >
+                <div className="flex shrink-0 items-center justify-between px-4 pt-3">
+                  <span className="mx-auto h-1 w-10 rounded-full bg-white/15" aria-hidden />
+                </div>
+                <div className="flex shrink-0 items-center justify-between px-4 pt-2">
+                  <p className="text-[15px] font-medium">
+                    {market.id}/USD <span className="text-[var(--mist)]">{fmtPx(ctx?.markPx, ctx?.szDecimals)}</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSide(null)}
+                    aria-label="Close"
+                    className="grid h-8 w-8 place-items-center rounded-lg text-[var(--mist)] hover:bg-white/5"
+                  >
+                    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
+                      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} initialSide={side} />
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}

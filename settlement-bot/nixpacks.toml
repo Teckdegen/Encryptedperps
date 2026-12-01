@@ -1,0 +1,12 @@
+# Worker: install once after copy. No Next.js build.
+[phases.setup]
+nixPkgs = ["nodejs_20", "npm-9_x"]
+
+[phases.install]
+cmds = ["rm -rf node_modules", "npm ci --omit=dev"]
+
+[phases.build]
+cmds = ["echo skip-next-build"]
+
+[start]
+cmd = "npm start"

@@ -1,0 +1,49 @@
+.main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: #e8e8e8;
+  background: #121212;
+  min-height: 100dvh;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 0.85rem 0 0;
+  color: #a3a3a3;
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+.list {
+  margin: 1.5rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.55rem;
+  color: #d4d4d4;
+  font-size: 0.9rem;
+}
+
+.list a {
+  color: #86efac;
+}
+
+.note {
+  margin: 1.75rem 0 0;
+  font-size: 0.85rem;
+  color: #737373;
+  line-height: 1.45;
+}
+
+.note code,
+.lead code {
+  font-size: 0.85em;
+  color: #fafafa;
+}

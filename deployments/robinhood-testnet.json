@@ -1,0 +1,81 @@
+{
+  "chainId": 46630,
+  "network": "robinhoodTestnet",
+  "deployedAt": "2026-10-16T21:13:37.059Z",
+  "deployer": "0x6DB2201305d4caE674B56aC691C994B45DF2C782",
+  "usdg": "0x7E955252E15c84f5768B83c41a71F9eba181802F",
+  "fees": {
+    "tradeFeeBps": 50,
+    "stakerShareBps": 5000,
+    "settlementBountyUsdg": "1"
+  },
+  "contracts": {
+    "fixedPointMathU": "0x689ECA8979ce220D3AE34291ab1C993d1c762d32",
+    "lazyMulSegmentTree": "0xE51Ae6481F4b357711A6a99368DeAe4Bda8958c4",
+    "clmsrPosition": "0xbd10a6f75DDB9064F23bd34be184bdDda8161082",
+    "clmsrMarketCore": "0x5F32131D1076E32DC1bC1FDf6D2058E16A064742",
+    "clmsrMarketManager": "0xCb583999eB175038F96eE8DD5115e270376091c7",
+    "chainlinkSettler": "0x81c5222eD535a53b680837FbDCC68ef9B70Ee169",
+    "mockChainlinkFeed": "0xDB5809bBE775C3941d732D6ADB5d29604a7cae7a",
+    "mockStockToken": "0x1dae6f61bA444c1D360f0643a1Ea72d979032aa6",
+    "cashSessionLens": "0xb45Bf9f002f285115bf5ED42e0013208B7220355",
+    "percentFeePolicy50bps": "0x2D2cEedb0dE01a7206E9B9C9Bd9d182Fd004Bf7b",
+    "protocolFeeRouter": "0xD11fbA3D67eD18FE8998F1AA464e6683A6F475BA",
+    "stakingRewards": "0x1Be2a72dA950a5230d366d56690E1759296ae461",
+    "monToken": "0xB04ee2F6af222B7AEF4980868C3a89EFEA540130"
+  },
+  "session": {
+    "monday": {
+      "year": 2026,
+      "month": 10,
+      "day": 19
+    },
+    "startTimestamp": "1792185131",
+    "endTimestamp": "1792785600",
+    "settlementTimestamp": "1792785601",
+    "cashWeekMondayStart": "1792416600"
+  },
+  "markets": {
+    "NVDA": {
+      "marketId": "1",
+      "minTick": "206",
+      "maxTick": "223",
+      "markDollar": "214",
+      "txHash": "0xf72f66ca50ce9ad43d0e04afa431f2f2b9deaaa9a6abfc0c3dd7828df7f7f504",
+      "feePolicy": "0x2D2cEedb0dE01a7206E9B9C9Bd9d182Fd004Bf7b"
+    },
+    "AAPL": {
+      "marketId": "2",
+      "minTick": "335",
+      "maxTick": "352",
+      "markDollar": "343",
+      "txHash": "0x752d6571b1491b1e009f4b45ecb5ba1afddc552bd5a3d238c7c74908acfbb9b1",
+      "feePolicy": "0x2D2cEedb0dE01a7206E9B9C9Bd9d182Fd004Bf7b"
+    },
+    "TSLA": {
+      "marketId": "3",
+      "minTick": "346",
+      "maxTick": "363",
+      "markDollar": "354",
+      "txHash": "0xdecaafcaa60afcfae882921c0cdedaea01a3caadd7917ca64aa6a37c4bbe7237",
+      "feePolicy": "0x2D2cEedb0dE01a7206E9B9C9Bd9d182Fd004Bf7b"
+    },
+    "MSFT": {
+      "marketId": "4",
+      "minTick": "521",
+      "maxTick": "538",
+      "markDollar": "529",
+      "txHash": "0xa9cb9e187e22c4008e6a5fb907681a13f03ecfe23d9f3e853b1640c71951324f",
+      "feePolicy": "0x2D2cEedb0dE01a7206E9B9C9Bd9d182Fd004Bf7b"
+    },
+    "AMZN": {
+      "marketId": "5",
+      "minTick": "242",
+      "maxTick": "259",
+      "markDollar": "250",
+      "txHash": "0xa6a07bc67db388e95f60c6381de9c5a1720299d9f655dcef84222d132ccbeac3",
+      "feePolicy": "0x2D2cEedb0dE01a7206E9B9C9Bd9d182Fd004Bf7b"
+    }
+  },
+  "notes": "0.5% trade fee; ProtocolFeeRouter splits 50/50 to stakers when staking enabled. Settlement bounty 1 USDG when pot funded. Mock Chainlink on RH testnet."
+}

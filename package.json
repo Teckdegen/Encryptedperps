@@ -1,0 +1,47 @@
+{
+  "name": "mondaze",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "compile": "hardhat compile",
+    "test:contracts": "hardhat test",
+    "deploy:rh-testnet": "hardhat run scripts/deploy-robinhood-testnet.cjs --network robinhoodTestnet",
+    "deploy:rh-mainnet": "hardhat run scripts/deploy-robinhood-mainnet.cjs --network robinhood",
+    "deploy:staking-mainnet": "hardhat run scripts/deploy-staking-mainnet.cjs --network robinhood",
+    "mint:usdg-redeploy": "hardhat run scripts/mint-mock-usdg-and-redeploy.cjs --network robinhoodTestnet",
+    "settlement-bot:dev": "npm run dev --prefix settlement-bot",
+    "settlement-bot": "npm start --prefix settlement-bot"
+  },
+  "dependencies": {
+    "@reown/appkit": "^1.8.24",
+    "@reown/appkit-adapter-wagmi": "^1.8.24",
+    "@tanstack/react-query": "^5.104.3",
+    "lightweight-charts": "^5.2.1",
+    "next": "16.4.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "viem": "^2.57.7",
+    "wagmi": "^3.7.7"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "5.4.0",
+    "@openzeppelin/contracts-upgradeable": "5.4.0",
+    "@openzeppelin/hardhat-upgrades": "^3.9.1",
+    "@prb/math": "4.1.0",
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv": "^16.6.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.1",
+    "hardhat": "^2.29.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,5 @@
+Continuous LMSR (CLMSR) sources in this directory, other than mondaze/,
+are cloned from https://github.com/signals-protocol/signals-v0
+at commit 20712258f455dc9f7ffb54fb22c9f58caffa3e87.
+
+Each of those files is SPDX-License-Identifier: MIT.
