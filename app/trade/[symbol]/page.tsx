@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!market) {
     return { title: "Trade" };
   }
-  const title = `${market.id}-USD perps`;
-  const description = `Go long or short ${market.name} with up to 1000x leverage on Encrypted Finance.`;
+  const title = `${market.label} at 1000x`;
+  const description = `Go long or short ${market.label} with up to 1000x leverage on Encrypted Finance.`;
   return {
     title,
     description,

@@ -219,7 +219,7 @@ export default function PerpChart({ market, szDecimals }: { market: PerpMarket; 
       <div className="relative min-h-0 flex-1">
         <div className="pointer-events-none absolute top-2 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] tabular-nums">
           <span className="text-[var(--paper)]">
-            {market.id}-USD · {interval}
+            {market.label} · {interval}
           </span>
           {ohlc ? (
             <>

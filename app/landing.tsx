@@ -353,7 +353,7 @@ function TerminalPreview({ scale, pan }: { scale: number; pan: boolean }) {
             }}
           >
             <Providers preview>
-              <TradeApp symbol="NVDA" preview />
+              <TradeApp symbol="BTCUSD" preview />
             </Providers>
           </div>
         </div>
@@ -496,7 +496,7 @@ function RangeHandoff() {
 function StartTrading() {
   return (
     <a
-      href="/trade/NVDA"
+      href="/trade/BTCUSD"
       className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-white/35 px-3.5 text-[13px] font-normal tracking-[0.01em] text-foreground transition-colors hover:border-leaf hover:text-leaf sm:h-10 sm:px-4 sm:text-[15px]"
     >
       Start Trading

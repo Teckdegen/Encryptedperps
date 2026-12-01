@@ -1,46 +1,51 @@
 /**
- * Hyperliquid public market data (no API key). REST for snapshots, one shared
- * WebSocket for live book / trades / candles / asset context / mids.
- * Stock perps come from the HIP-3 "xyz" dex and are addressed as "xyz:NVDA".
+ * Market DATA comes only from Hyperliquid (public, no key): REST snapshots plus one shared
+ * WebSocket for book / trades / candles / asset context / mids. FX pairs come from the
+ * HIP-3 "xyz" dex ("xyz:EUR" = EUR/USD, "xyz:JPY" = USD/JPY, "xyz:GBP" = GBP/USD).
+ * EXECUTION is routed per market to the venue that allows 1000x (see lib/venues.ts):
+ * LeverUp on Monad for BTC/ETH, gTrade on Arbitrum for FX majors.
  */
 
 export const HL_INFO = "https://api.hyperliquid.xyz/info";
 export const HL_WS = "wss://api.hyperliquid.xyz/ws";
 
+export type VenueId = "leverup" | "gtrade";
+
 export type PerpMarket = {
-  /** URL id, e.g. BTC, NVDA */
+  /** URL id, e.g. BTCUSD, EURUSD */
   id: string;
-  /** Hyperliquid coin name, e.g. BTC, xyz:NVDA */
+  /** pair as traders read it */
+  label: string;
+  /** Hyperliquid coin name used for all market data */
   coin: string;
   name: string;
-  kind: "crypto" | "stock";
-  /** Brand colour for the asset badge */
+  kind: "crypto" | "fx";
+  /** Brand colour for the fallback badge */
   color: string;
+  /** where orders execute */
+  venue: VenueId;
+  /** venue's own market reference: LeverUp pair base address, or gTrade pairIndex */
+  venueRef: string | number;
 };
 
 export const PERP_MARKETS: PerpMarket[] = [
-  { id: "BTC", coin: "BTC", name: "Bitcoin", kind: "crypto", color: "#F7931A" },
-  { id: "ETH", coin: "ETH", name: "Ethereum", kind: "crypto", color: "#627EEA" },
-  { id: "SOL", coin: "SOL", name: "Solana", kind: "crypto", color: "#9945FF" },
-  { id: "HYPE", coin: "HYPE", name: "Hyperliquid", kind: "crypto", color: "#50D2C1" },
-  { id: "XRP", coin: "XRP", name: "XRP", kind: "crypto", color: "#8A8A8A" },
-  { id: "NVDA", coin: "xyz:NVDA", name: "Nvidia", kind: "stock", color: "#76B900" },
-  { id: "TSLA", coin: "xyz:TSLA", name: "Tesla", kind: "stock", color: "#E31937" },
-  { id: "AAPL", coin: "xyz:AAPL", name: "Apple", kind: "stock", color: "#A2AAAD" },
-  { id: "MSFT", coin: "xyz:MSFT", name: "Microsoft", kind: "stock", color: "#00A4EF" },
-  { id: "AMZN", coin: "xyz:AMZN", name: "Amazon", kind: "stock", color: "#FF9900" },
-  { id: "META", coin: "xyz:META", name: "Meta", kind: "stock", color: "#0866FF" },
-  { id: "GOOGL", coin: "xyz:GOOGL", name: "Alphabet", kind: "stock", color: "#34A853" },
+  { id: "BTCUSD", label: "BTC/USD", coin: "BTC", name: "Bitcoin", kind: "crypto", color: "#F7931A", venue: "leverup", venueRef: "0x0000000000000000000000000000000000000003" },
+  { id: "ETHUSD", label: "ETH/USD", coin: "ETH", name: "Ethereum", kind: "crypto", color: "#627EEA", venue: "leverup", venueRef: "0x0000000000000000000000000000000000000004" },
+  { id: "EURUSD", label: "EUR/USD", coin: "xyz:EUR", name: "Euro", kind: "fx", color: "#2F5BD3", venue: "gtrade", venueRef: 21 },
+  { id: "GBPUSD", label: "GBP/USD", coin: "xyz:GBP", name: "British Pound", kind: "fx", color: "#7A3FC1", venue: "gtrade", venueRef: 23 },
+  { id: "USDJPY", label: "USD/JPY", coin: "xyz:JPY", name: "Japanese Yen", kind: "fx", color: "#BC002D", venue: "gtrade", venueRef: 22 },
 ];
 
-/** Official coin / stock icon served by Hyperliquid's app. */
+/** Official coin / FX icon served by Hyperliquid's app. */
 export const coinIcon = (coin: string) => `https://app.hyperliquid.xyz/coins/${coin}.svg`;
 
-export const DEFAULT_PERP_ID = "BTC";
+export const DEFAULT_PERP_ID = "BTCUSD";
 export const MAX_LEVERAGE = 1000;
 
+const LEGACY: Record<string, string> = { BTC: "BTCUSD", ETH: "ETHUSD" };
 export function findPerp(id: string) {
-  return PERP_MARKETS.find((m) => m.id === id.toUpperCase()) ?? null;
+  const key = id.toUpperCase().replace("/", "").replace("-", "");
+  return PERP_MARKETS.find((m) => m.id === (LEGACY[key] ?? key)) ?? null;
 }
 export function getPerp(id: string) {
   return findPerp(id) ?? PERP_MARKETS[0];

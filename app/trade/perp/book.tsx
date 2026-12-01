@@ -81,7 +81,7 @@ export default function BookPanel({
     return { asks: a.reverse(), bids: b, max, spread, spreadPct: mid ? (spread / mid) * 100 : 0 };
   }, [book]);
 
-  const unit = usd ? "USD" : market.id;
+  const unit = usd ? "USD" : market.label.split("/")[0];
   const sz = (s: number, px: number) =>
     usd ? Math.round(s * px).toLocaleString("en-US") : fmtSz(s, szDecimals);
 
@@ -132,7 +132,7 @@ export default function BookPanel({
         <>
           <div className="grid shrink-0 grid-cols-3 px-3 pt-2 pb-1.5 text-[11px] text-[var(--mist)]">
             <span>Price</span>
-            <span className="text-right">Size ({market.id})</span>
+            <span className="text-right">Size ({market.label.split("/")[0]})</span>
             <span className="text-right">Time</span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto text-[12px] tabular-nums">

@@ -1,40 +1,46 @@
 "use client";
 
-import { useAppKit, useAppKitAccount } from "@reown/appkit/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { MAX_LEVERAGE, fmtPx, fmtSz, fmtUsd, pxDecimals, type AssetCtx, type PerpMarket } from "../../../lib/hl";
+import { useAuth } from "../../../lib/auth";
+import { fmtPx, fmtSz, fmtUsd, pxDecimals, type AssetCtx, type PerpMarket } from "../../../lib/hl";
+import { VENUES, liqThresholdP, type VenueTerms } from "../../../lib/venues";
+import { openPosition, planOpen, venueChain, type FlowStep, type FlowStepId } from "../../../lib/exec/trade";
+import { CHAINS } from "../../../lib/exec/chains";
+import { useAccount } from "./account";
+import { FlowModal } from "./wallet";
 
 type Side = "long" | "short";
 type Kind = "market" | "limit";
 type Margin = "isolated" | "cross";
 
-const LEV_STOPS = [1, 10, 50, 100, 250, 500, 1000];
 const PRESETS = [10, 25, 50, 100, 500, 1000];
-const FEE_RATE = 0.00045;
 
 export default function OrderForm({
   market,
   ctx,
+  terms,
   preview = false,
   initialSide = "long",
 }: {
   market: PerpMarket;
   ctx: AssetCtx | null;
+  terms: VenueTerms | null;
   preview?: boolean;
   initialSide?: Side;
 }) {
-  const { open } = useAppKit();
-  const { isConnected } = useAppKitAccount();
+  const { authenticated: isConnected, login, address, walletClient } = useAuth();
+  const { balances, positions, refresh } = useAccount();
+  const [flow, setFlow] = useState<{ steps: FlowStep[]; error: string | null; done: boolean } | null>(null);
+  const venue = VENUES[market.venue];
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<Kind>("market");
-  const [marginMode, setMarginMode] = useState<Margin>("isolated");
-  const [lev, setLev] = useState(10);
+  const marginMode: Margin = "isolated";
+  const [levPick, setLev] = useState(100);
   const [levOpen, setLevOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
   const [inUsd, setInUsd] = useState(true);
-  const [reduceOnly, setReduceOnly] = useState(false);
   const [tpsl, setTpsl] = useState(false);
   const [tp, setTp] = useState("");
   const [sl, setSl] = useState("");
@@ -42,15 +48,28 @@ export default function OrderForm({
   const szDec = ctx?.szDecimals ?? 4;
   const mark = ctx?.markPx ?? 0;
   const mid = ctx?.midPx ?? mark;
-  const available = 0; // no balances until order routing is live
+  const chainKey = venueChain(market);
+  const otherKey = chainKey === "monad" ? "arbitrum" : "monad";
+  // USDC usable for this venue: on its chain now, or bridgeable from the other chain
+  const available = balances ? balances[chainKey].usdc + balances[otherKey].usdc : 0;
+  const marginUsed = positions.reduce((t, p) => t + p.margin, 0);
 
   const entry = kind === "limit" && Number(price) > 0 ? Number(price) : mark;
   const amt = Number(amount) || 0;
   const notional = inUsd ? amt : amt * entry;
   const coinSize = entry ? notional / entry : 0;
+  const minLev = terms?.minLev ?? 1;
+  const maxLev = terms?.maxLev ?? 1000;
+  const lev = Math.min(maxLev, Math.max(minLev, levPick));
   const margin = notional / lev;
-  const liq = entry && notional ? (side === "long" ? entry * (1 - 1 / lev) : entry * (1 + 1 / lev)) : 0;
-  const fee = notional * FEE_RATE;
+  // venue liquidation: position closes once losses reach thr% of margin
+  const thr = terms ? liqThresholdP(terms, lev) : 80;
+  const move = thr / 100 / lev;
+  const liq = entry && notional ? (side === "long" ? entry * (1 - move) : entry * (1 + move)) : 0;
+  const openFeeP = terms?.openFeeP ?? 0;
+  const closeFeeP = terms?.closeFeeP ?? 0;
+  const fee = (notional * openFeeP) / 100;
+  const belowMin = terms?.minPositionUsd != null && notional > 0 && notional < terms.minPositionUsd;
 
   const sideColor = side === "long" ? "var(--long)" : "var(--short)";
   const clean = (v: string) => v.replace(/[^0-9.]/g, "");
@@ -60,23 +79,68 @@ export default function OrderForm({
     setInUsd((v) => !v);
   };
 
+  async function submit() {
+    if (!address || preview) return;
+    const label = (id: FlowStepId) =>
+      id === "bridge" ? `Move USDC to ${CHAINS[chainKey].name} (Relay)` : id === "approve" ? `Approve USDC for ${venue.name}` : `Open ${side} on ${venue.name}`;
+    setFlow({ steps: [], error: null, done: false });
+    try {
+      const plan = await planOpen(market, margin, address);
+      if (plan.blocker) return setFlow({ steps: [], error: plan.blocker, done: false });
+      const ids: FlowStepId[] = plan.bridgeUsd > 0 ? ["bridge", "approve", "open"] : ["approve", "open"];
+      let steps: FlowStep[] = ids.map((id) => ({ id, label: label(id), status: "todo" }));
+      setFlow({ steps, error: null, done: false });
+      const update = (id: FlowStepId, patch: Partial<FlowStep>) => {
+        steps = steps.map((s) => (s.id === id ? { ...s, ...patch } : s));
+        setFlow((f) => (f ? { ...f, steps } : f));
+      };
+      await openPosition({
+        market,
+        side,
+        marginUsd: margin,
+        leverage: lev,
+        takeProfit: tpsl && Number(tp) > 0 ? Number(tp) : undefined,
+        stopLoss: tpsl && Number(sl) > 0 ? Number(sl) : undefined,
+        owner: address,
+        walletClient,
+        plan,
+        update,
+      });
+      setFlow((f) => (f ? { ...f, done: true } : f));
+      setAmount("");
+      refresh();
+      window.setTimeout(refresh, 6000);
+    } catch (e) {
+      const msg = (e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? "Something went wrong.";
+      setFlow((f) => ({
+        steps: (f?.steps ?? []).map((s) => (s.status === "active" ? { ...s, status: "error" } : s)),
+        error: /reject|denied|cancel/i.test(msg) ? "You cancelled in the wallet. Nothing else was sent." : msg.split("\n")[0],
+        done: false,
+      }));
+      refresh();
+    }
+  }
+
   let cta: { label: string; disabled: boolean; onClick?: () => void; style: "paper" | "side" | "muted" };
-  if (!isConnected) cta = { label: "Connect wallet", disabled: false, onClick: () => !preview && open(), style: "paper" };
+  if (!isConnected) cta = { label: "Log in to trade", disabled: false, onClick: () => !preview && login(), style: "paper" };
+  else if (terms && !terms.open) cta = { label: `${venue.name} market closed`, disabled: true, style: "muted" };
   else if (!amt) cta = { label: "Enter an amount", disabled: true, style: "muted" };
-  else cta = { label: `${side === "long" ? "Buy / Long" : "Sell / Short"} ${market.id}`, disabled: true, style: "side" };
+  else if (kind === "limit") cta = { label: "Limit orders coming soon", disabled: true, style: "muted" };
+  else if (belowMin) cta = { label: `Min order ${fmtUsd(terms!.minPositionUsd!)} on ${venue.name}`, disabled: true, style: "muted" };
+  else if (balances && margin > available) cta = { label: "Not enough USDC", disabled: true, style: "muted" };
+  else if (!mark) cta = { label: "Waiting for price…", disabled: true, style: "muted" };
+  else cta = { label: `${side === "long" ? "Buy / Long" : "Sell / Short"} ${market.label}`, disabled: false, onClick: () => void submit(), style: "side" };
 
   return (
     <div className="flex flex-col text-[13px]">
       <div className="space-y-3 p-3">
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setMarginMode((m) => (m === "isolated" ? "cross" : "isolated"))}
-            className="h-10 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--raised)]/50 px-3 text-[13px] capitalize text-[var(--paper)] transition-colors hover:border-[var(--mist)]"
-            title="Switch margin mode"
+          <span
+            className="grid h-10 shrink-0 place-items-center rounded-lg border border-[var(--line)] bg-[var(--raised)]/50 px-3 text-[13px] capitalize text-[var(--paper)]"
+            title="Both venues use isolated margin"
           >
             {marginMode}
-          </button>
+          </span>
           <button
             type="button"
             onClick={() => setLevOpen(true)}
@@ -152,7 +216,7 @@ export default function OrderForm({
               className="rounded-md bg-[var(--raised)] px-2 py-0.5 font-medium text-[var(--paper)]"
               title="Switch unit"
             >
-              {inUsd ? "USD" : market.id} ⇄
+              {inUsd ? "USD" : market.label.split("/")[0]} ⇄
             </button>
           </div>
           <input
@@ -164,7 +228,7 @@ export default function OrderForm({
             aria-label="Amount"
           />
           <p className="mt-1 text-[12.5px] text-[var(--mist)]">
-            ≈ {inUsd ? `${fmtSz(coinSize, szDec)} ${market.id}` : fmtUsd(notional)}
+            ≈ {inUsd ? `${fmtSz(coinSize, szDec)} ${market.label.split("/")[0]}` : fmtUsd(notional)}
           </p>
         </div>
 
@@ -186,7 +250,6 @@ export default function OrderForm({
         </div>
 
         <div className="space-y-2.5">
-          <Check label="Reduce only" checked={reduceOnly} onChange={setReduceOnly} />
           <Check label="Take profit / Stop loss" checked={tpsl} onChange={setTpsl} />
         </div>
 
@@ -214,13 +277,12 @@ export default function OrderForm({
           type="button"
           disabled={cta.disabled}
           onClick={cta.onClick}
-          title={cta.style === "side" ? "Order routing opens soon" : undefined}
           className={`h-11 w-full rounded-lg text-[14px] font-semibold transition-[filter] ${
             cta.style === "paper"
               ? "bg-[var(--paper)] text-[#161616] hover:brightness-95"
               : cta.style === "muted"
                 ? "cursor-not-allowed text-[var(--long)]"
-                : "cursor-not-allowed text-[#0f0f0f] opacity-70"
+                : "text-[#0f0f0f] hover:brightness-105"
           }`}
           style={
             cta.style === "muted"
@@ -232,34 +294,53 @@ export default function OrderForm({
         >
           {cta.label}
         </button>
-        {cta.style === "side" ? (
-          <p className="-mt-2 text-center text-[12px] text-[var(--dim)]">Order routing opens soon. Prices are live.</p>
-        ) : null}
 
         <div className="space-y-2">
           <Line label="Order value" value={fmtUsd(notional)} />
           <Line label="Margin required" value={fmtUsd(margin)} />
           <Line label="Est. liquidation" value={liq ? fmtPx(liq, szDec) : "—"} />
-          <Line label={`Fee (${(FEE_RATE * 100).toFixed(3)}%)`} value={`$${fee.toFixed(4)}`} />
-          <Line label="Max leverage" value={`${MAX_LEVERAGE}x`} />
+          <Line label={`Open fee (${openFeeP.toFixed(3)}%)`} value={fmtUsd(fee)} />
+          <Line label="Close fee" value={`${closeFeeP.toFixed(3)}%`} />
+          {terms?.minPositionUsd != null ? <Line label="Min order" value={fmtUsd(terms.minPositionUsd)} /> : null}
+          <Line label="Max leverage" value={`${maxLev}x`} />
+          <div className="flex items-center justify-between">
+            <span className="text-[var(--mist)]">Executes on</span>
+            <span className="flex items-center gap-1.5 text-[var(--paper)]">
+              <img src={venue.logo} alt="" aria-hidden className="h-4 w-4 rounded-[4px]" />
+              {venue.name} · {venue.chain}
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="space-y-2 border-t border-[var(--line)] p-3">
         <p className="text-[14px] font-medium text-[var(--paper)]">Account</p>
-        <Line label="Equity" value={isConnected ? fmtUsd(0) : "—"} />
-        <Line label="Available" value={isConnected ? fmtUsd(available) : "—"} />
-        <Line label="Margin used" value={isConnected ? fmtUsd(0) : "—"} />
-        <Line label="Unrealized PnL" value={isConnected ? fmtUsd(0) : "—"} tone={isConnected ? "long" : undefined} />
+        <Line label={`USDC on ${CHAINS[chainKey].name}`} value={isConnected && balances ? fmtUsd(balances[chainKey].usdc) : "—"} />
+        <Line label={`USDC on ${CHAINS[otherKey].name}`} value={isConnected && balances ? fmtUsd(balances[otherKey].usdc) : "—"} />
+        <Line label={`${CHAINS[chainKey].gasSymbol} for gas`} value={isConnected && balances ? balances[chainKey].gas.toFixed(chainKey === "monad" ? 2 : 5) : "—"} />
+        <Line label="Margin in positions" value={isConnected ? fmtUsd(marginUsed) : "—"} />
         <p className="pt-1 text-[12px] leading-[1.5] text-[var(--dim)]">
-          Prices, order book and funding are live from Hyperliquid. Leverage settings apply once order routing opens.
+          Chart, prices, order book and funding are from Hyperliquid. Orders execute on {venue.name} ({venue.chain}) at its own oracle price, within 1% slippage. USDC on the other chain is bridged over with Relay first.
         </p>
       </div>
+
+      {flow ? (
+        <FlowModal
+          title={`${side === "long" ? "Long" : "Short"} ${market.label} · ${lev}x`}
+          steps={flow.steps}
+          error={flow.error}
+          done={flow.done}
+          onClose={() => setFlow(null)}
+        />
+      ) : null}
 
       {levOpen ? (
         <LeverageModal
           market={market}
           value={lev}
+          min={minLev}
+          max={maxLev}
+          liqAt={(l) => (terms ? liqThresholdP(terms, l) : 80)}
           marginMode={marginMode}
           onClose={() => setLevOpen(false)}
           onConfirm={(v) => {
@@ -275,18 +356,33 @@ export default function OrderForm({
 function LeverageModal({
   market,
   value,
+  min,
+  max,
+  liqAt,
   marginMode,
   onClose,
   onConfirm,
 }: {
   market: PerpMarket;
   value: number;
+  min: number;
+  max: number;
+  liqAt: (lev: number) => number;
   marginMode: Margin;
   onClose: () => void;
   onConfirm: (v: number) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const [text, setText] = useState(String(value));
+  const stops = [min, 10, 50, 100, 250, 500, max].filter((v, i, a) => v >= min && v <= max && a.indexOf(v) === i);
+  const levToSlider = (lev: number) => {
+    for (let i = 0; i < stops.length - 1; i++) if (lev <= stops[i + 1]) return i + (lev - stops[i]) / (stops[i + 1] - stops[i]);
+    return stops.length - 1;
+  };
+  const sliderToLev = (v: number) => {
+    const i = Math.min(stops.length - 2, Math.floor(v));
+    return stops[i] + (v - i) * (stops[i + 1] - stops[i]);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -300,13 +396,14 @@ function LeverageModal({
   }, [onClose]);
 
   const set = (v: number) => {
-    const n = Math.max(1, Math.min(MAX_LEVERAGE, Math.round(v)));
+    const n = Math.max(min, Math.min(max, Math.round(v)));
     setDraft(n);
     setText(String(n));
   };
 
   const risk = draft >= 500 ? "Extreme" : draft >= 100 ? "Very high" : draft >= 25 ? "High" : "Moderate";
-  const move = (100 / draft).toFixed(draft >= 100 ? 2 : 1);
+  const thr = liqAt(draft);
+  const move = (thr / draft).toFixed(draft >= 100 ? 3 : 2);
 
   return createPortal(
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
@@ -321,7 +418,7 @@ function LeverageModal({
           <div>
             <p className="text-[18px] font-medium">Adjust leverage</p>
             <p className="mt-0.5 text-[13px] text-[#b8b2ac]">
-              {market.id}/USD · {marginMode === "isolated" ? "Isolated" : "Cross"} margin
+              {market.label} · {min}x to {max}x on {VENUES[market.venue].name}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-[#b8b2ac] hover:bg-white/5 hover:text-[#f5f2ee]">
@@ -356,7 +453,7 @@ function LeverageModal({
         <input
           type="range"
           min={0}
-          max={LEV_STOPS.length - 1}
+          max={stops.length - 1}
           step={0.005}
           value={levToSlider(draft)}
           onChange={(e) => set(sliderToLev(Number(e.target.value)))}
@@ -364,7 +461,7 @@ function LeverageModal({
           aria-label="Leverage slider"
         />
         <div className="mt-1 flex justify-between text-[11.5px] text-[#7d7771]">
-          {LEV_STOPS.map((s) => (
+          {stops.map((s) => (
             <span key={s}>{s}x</span>
           ))}
         </div>
@@ -398,22 +495,6 @@ function LeverageModal({
     </div>,
     document.body,
   );
-}
-
-/* piecewise-linear between stops so 1x–1000x stays usable on one slider */
-function levToSlider(lev: number) {
-  for (let i = 0; i < LEV_STOPS.length - 1; i++) {
-    const a = LEV_STOPS[i];
-    const b = LEV_STOPS[i + 1];
-    if (lev <= b) return i + (lev - a) / (b - a);
-  }
-  return LEV_STOPS.length - 1;
-}
-function sliderToLev(v: number) {
-  const i = Math.min(LEV_STOPS.length - 2, Math.floor(v));
-  const a = LEV_STOPS[i];
-  const b = LEV_STOPS[i + 1];
-  return a + (v - i) * (b - a);
 }
 
 function Chevron() {

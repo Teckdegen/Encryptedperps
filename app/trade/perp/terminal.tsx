@@ -1,9 +1,8 @@
 "use client";
 
-import { useAppKit, useAppKitAccount } from "@reown/appkit/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   PERP_MARKETS,
@@ -19,7 +18,12 @@ import {
 } from "../../../lib/hl";
 import BookPanel from "./book";
 import PerpChart from "./chart";
+import { useAuth } from "../../../lib/auth";
+import { VENUES, fetchVenueTerms, type VenueTerms } from "../../../lib/venues";
+import { AccountProvider, useAccount } from "./account";
 import OrderForm from "./order-form";
+import Positions from "./positions";
+import { WalletModal } from "./wallet";
 import { themeVars } from "./theme";
 
 function useMarketData(market: PerpMarket) {
@@ -50,6 +54,24 @@ function useMarketData(market: PerpMarket) {
   return { ctxs, mids };
 }
 
+function useVenueTerms() {
+  const [terms, setTerms] = useState<Record<string, VenueTerms>>({});
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const load = () =>
+      fetchVenueTerms(ctrl.signal)
+        .then((rows) => !ctrl.signal.aborted && setTerms(Object.fromEntries(rows.map((r) => [r.marketId, r]))))
+        .catch(() => {});
+    void load();
+    const t = window.setInterval(load, 30_000);
+    return () => {
+      ctrl.abort();
+      window.clearInterval(t);
+    };
+  }, []);
+  return terms;
+}
+
 export default function PerpTerminal({ symbol, preview = false }: { symbol: string; preview?: boolean }) {
   const [marketId, setMarketId] = useState(() => getPerp(symbol).id);
   const market = getPerp(marketId);
@@ -57,10 +79,12 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
   const { ctxs, mids } = useMarketData(market);
   const ctx = ctxs[market.coin] ?? null;
   const szDecimals = ctx?.szDecimals ?? 4;
+  const allTerms = useVenueTerms();
+  const terms = allTerms[market.id] ?? null;
 
   useEffect(() => {
     if (preview) return;
-    document.title = ctx ? `${fmtPx(ctx.markPx, szDecimals)} · ${market.id}-USD · Encrypted Finance` : `${market.id}-USD · Encrypted Finance`;
+    document.title = ctx ? `${fmtPx(ctx.markPx, szDecimals)} · ${market.label} · Encrypted Finance` : `${market.label} · Encrypted Finance`;
   }, [ctx, market.id, szDecimals, preview]);
 
   const pick = (id: string) => {
@@ -69,6 +93,7 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
   };
 
   return (
+    <AccountProvider>
     <div
       style={themeVars}
       className={`flex flex-col bg-[var(--bg)] text-[var(--paper)] ${preview ? "pointer-events-none h-full overflow-hidden rounded-2xl border border-white/10" : "min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"}`}
@@ -78,7 +103,7 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
         className={`flex min-h-0 flex-col ${preview ? "flex-1 flex-row" : "lg:h-[calc(100dvh-3.5rem-2.25rem)] lg:flex-row"}`}
       >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <MarketBar market={market} ctx={ctx} ctxs={ctxs} mids={mids} onPick={pick} />
+          <MarketBar market={market} ctx={ctx} ctxs={ctxs} mids={mids} terms={allTerms} onPick={pick} />
           <div
             className={`grid min-h-0 flex-1 gap-px bg-[var(--line)] ${preview ? "grid-cols-[minmax(0,7fr)_minmax(0,3fr)]" : "grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"}`}
           >
@@ -93,22 +118,23 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
         <aside
           className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[310px] lg:overflow-y-auto lg:border-l"}`}
         >
-          <OrderForm key={market.id} market={market} ctx={ctx} preview={preview} />
+          <OrderForm key={market.id} market={market} ctx={ctx} terms={terms} preview={preview} />
         </aside>
       </div>
       {preview ? null : (
         <>
           <section className="hidden h-[230px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:block">
-            <BottomTabs />
+            <BottomTabs mids={mids} />
           </section>
           <section className="h-[620px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:hidden">
-            <BottomTabs mobile market={market} szDecimals={szDecimals} />
+            <BottomTabs mobile market={market} szDecimals={szDecimals} mids={mids} />
           </section>
           <Ticker ctxs={ctxs} mids={mids} current={market.id} onPick={pick} />
-          <MobileTrade market={market} ctx={ctx} />
+          <MobileTrade market={market} ctx={ctx} terms={terms} />
         </>
       )}
     </div>
+    </AccountProvider>
   );
 }
 
@@ -117,8 +143,10 @@ function Panel({ className = "", children }: { className?: string; children: Rea
 }
 
 function Header({ preview }: { preview: boolean }) {
-  const { open } = useAppKit();
-  const { isConnected, address } = useAppKitAccount();
+  const { authenticated, address, login } = useAuth();
+  const { balances } = useAccount();
+  const [walletOpen, setWalletOpen] = useState(false);
+  const total = balances ? balances.arbitrum.usdc + balances.monad.usdc : null;
   return (
     <header className="flex h-14 shrink-0 items-center gap-6 border-b border-[var(--line)] px-4">
       <Link href="/" aria-label="Encrypted Finance home" className="shrink-0">
@@ -127,13 +155,25 @@ function Header({ preview }: { preview: boolean }) {
       <nav className="hidden items-center gap-5 text-[13.5px] sm:flex" aria-label="App">
         <span className="text-[var(--paper)]">Trade</span>
       </nav>
-      <button
-        type="button"
-        onClick={() => !preview && open(isConnected ? { view: "Account" } : undefined)}
-        className="ml-auto h-9 rounded-lg bg-[var(--paper)] px-4 text-[13px] font-semibold text-[#161616] transition-[filter] hover:brightness-95"
-      >
-        {isConnected && address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "Connect"}
-      </button>
+      {authenticated ? (
+        <button
+          type="button"
+          onClick={() => !preview && setWalletOpen(true)}
+          className="ml-auto flex h-9 items-center gap-2.5 rounded-lg border border-[var(--line)] px-3 text-[13px] transition-colors hover:border-[var(--mist)]"
+        >
+          <span className="tabular-nums text-[var(--paper)]">{total == null ? "…" : `$${total.toFixed(2)}`}</span>
+          <span className="text-[var(--mist)]">{address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "Wallet"}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => !preview && login()}
+          className="ml-auto h-9 rounded-lg bg-[var(--paper)] px-4 text-[13px] font-semibold text-[#161616] transition-[filter] hover:brightness-95"
+        >
+          Log in
+        </button>
+      )}
+      {walletOpen ? <WalletModal onClose={() => setWalletOpen(false)} /> : null}
     </header>
   );
 }
@@ -188,8 +228,10 @@ function MarketBar({
   ctx,
   ctxs,
   mids,
+  terms,
   onPick,
 }: {
+  terms: Record<string, VenueTerms>;
   market: PerpMarket;
   ctx: AssetCtx | null;
   ctxs: Record<string, AssetCtx>;
@@ -221,7 +263,8 @@ function MarketBar({
           className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[var(--raised)]"
         >
           <Badge key={market.id} market={market} size={30} />
-          <span className="text-[20px] font-semibold tracking-[-0.02em]">{market.id}/USD</span>
+          <span className="text-[20px] font-semibold tracking-[-0.02em]">{market.label}</span>
+          <span className="rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--paper)]">{terms[market.id]?.maxLev ?? 1000}x</span>
           <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--mist)]" aria-hidden>
             <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
@@ -249,8 +292,8 @@ function MarketBar({
                 >
                   <span className="flex items-center gap-2">
                     <Badge market={m} size={22} />
-                    <span>{m.id}</span>
-                    <span className="text-[11px] text-[var(--dim)]">{m.kind === "stock" ? "Stock" : ""}</span>
+                    <span>{m.label}</span>
+                    <VenueChip venue={m.venue} small />
                   </span>
                   <span className="w-24 text-right tabular-nums">{fmtPx(p, c?.szDecimals)}</span>
                   <span className={`w-16 text-right tabular-nums ${ch >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}`}>
@@ -278,6 +321,10 @@ function MarketBar({
         tone={ctx ? (ctx.funding >= 0 ? "long" : "short") : undefined}
       />
       <Stat label="Next funding" value={countdown} />
+      <div className="ml-auto flex shrink-0 items-center gap-2 rounded-lg border border-[var(--line)] px-2.5 py-1.5" title="Market data from Hyperliquid. Orders execute on the venue shown.">
+        <span className="text-[11px] text-[var(--dim)]">Executes on</span>
+        <VenueChip venue={market.venue} />
+      </div>
     </div>
   );
 }
@@ -295,23 +342,14 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "lo
   );
 }
 
-const TABS = ["Positions", "Open Orders", "Trade History", "Order History", "Funding History"] as const;
-const COLS: Record<(typeof TABS)[number], string[]> = {
-  Positions: ["Market", "Size", "Value", "Entry", "Mark", "PnL", "Liq. Price", "Margin"],
-  "Open Orders": ["Time", "Market", "Type", "Side", "Price", "Size", "Filled"],
-  "Trade History": ["Time", "Market", "Side", "Price", "Size", "Fee", "PnL"],
-  "Order History": ["Time", "Market", "Type", "Side", "Price", "Size", "Status"],
-  "Funding History": ["Time", "Market", "Size", "Rate", "Payment"],
-};
-
+const TABS = ["Positions"] as const;
 const BOOK_TABS = ["Order Book", "Recent Trades"] as const;
 type BottomTab = (typeof TABS)[number] | (typeof BOOK_TABS)[number];
 
-function BottomTabs({ mobile = false, market, szDecimals = 4 }: { mobile?: boolean; market?: PerpMarket; szDecimals?: number }) {
+function BottomTabs({ mobile = false, market, szDecimals = 4, mids }: { mobile?: boolean; market?: PerpMarket; szDecimals?: number; mids: Record<string, number> }) {
   const tabs: readonly BottomTab[] = mobile ? [...TABS, ...BOOK_TABS] : TABS;
   const [tab, setTab] = useState<BottomTab>("Positions");
-  const { isConnected } = useAppKitAccount();
-  const cols = useMemo(() => (tab === "Order Book" || tab === "Recent Trades" ? [] : COLS[tab]), [tab]);
+  const { positions } = useAccount();
   const bookView = tab === "Order Book" ? "book" : tab === "Recent Trades" ? "trades" : null;
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -324,6 +362,7 @@ function BottomTabs({ mobile = false, market, szDecimals = 4 }: { mobile?: boole
             className={`relative h-full shrink-0 px-2.5 transition-colors ${tab === t ? "text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
           >
             {t}
+            {t === "Positions" && positions.length ? <span className="ml-1 text-[var(--dim)]">({positions.length})</span> : null}
             {tab === t ? <span className="absolute inset-x-2 bottom-0 h-px bg-[var(--stone)]" /> : null}
           </button>
         ))}
@@ -334,14 +373,7 @@ function BottomTabs({ mobile = false, market, szDecimals = 4 }: { mobile?: boole
         </div>
       ) : (
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="grid min-w-[640px] px-4 py-2 text-[11px] text-[var(--dim)]" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0,1fr))` }}>
-          {cols.map((c) => (
-            <span key={c}>{c}</span>
-          ))}
-        </div>
-        <p className="py-8 text-center text-[13px] text-[var(--mist)]">
-          {isConnected ? "Nothing here yet." : "Connect your wallet to see your activity."}
-        </p>
+        <Positions mids={mids} />
       </div>
       )}
     </div>
@@ -377,7 +409,7 @@ function Ticker({
               onClick={() => onPick(m.id)}
               className={`shrink-0 tabular-nums ${m.id === current ? "text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
             >
-              <span className="font-medium">{m.id}</span> {fmtPx(p, c?.szDecimals)}{" "}
+              <span className="font-medium">{m.label}</span> {fmtPx(p, c?.szDecimals)}{" "}
               <span className={ch >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}>
                 {ch >= 0 ? "+" : ""}
                 {ch.toFixed(2)}%
@@ -402,7 +434,7 @@ function Ticker({
 }
 
 /** Phones: Buy / Sell bar pinned to the bottom; either button opens the order form as a sheet. */
-function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null }) {
+function MobileTrade({ market, ctx, terms }: { market: PerpMarket; ctx: AssetCtx | null; terms: VenueTerms | null }) {
   const [side, setSide] = useState<"long" | "short" | null>(null);
 
   useEffect(() => {
@@ -442,7 +474,7 @@ function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label={`Trade ${market.id}`}
+                aria-label={`Trade ${market.label}`}
                 className="fixed inset-x-0 bottom-0 z-[91] flex max-h-[88dvh] animate-[sheet-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-2xl border-t border-[var(--line)] bg-[var(--panel)] text-[var(--paper)] shadow-[0_-16px_48px_rgba(0,0,0,0.6)]"
               >
                 <div className="flex shrink-0 items-center justify-between px-4 pt-3">
@@ -450,7 +482,7 @@ function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null
                 </div>
                 <div className="flex shrink-0 items-center justify-between px-4 pt-2">
                   <p className="text-[15px] font-medium">
-                    {market.id}/USD <span className="text-[var(--mist)]">{fmtPx(ctx?.markPx, ctx?.szDecimals)}</span>
+                    {market.label} <span className="text-[var(--mist)]">{fmtPx(ctx?.markPx, ctx?.szDecimals)}</span>
                   </p>
                   <button
                     type="button"
@@ -464,7 +496,7 @@ function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null
                   </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} initialSide={side} />
+                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} terms={terms} initialSide={side} />
                 </div>
               </div>
             </div>,
@@ -472,5 +504,16 @@ function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null
           )
         : null}
     </>
+  );
+}
+
+function VenueChip({ venue, small = false }: { venue: keyof typeof VENUES; small?: boolean }) {
+  const v = VENUES[venue];
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${small ? "text-[11px] text-[var(--dim)]" : "text-[12.5px] text-[var(--paper)]"}`}>
+      <img src={v.logo} alt="" aria-hidden className={`${small ? "h-3.5 w-3.5" : "h-4.5 w-4.5"} rounded-[4px]`} />
+      {v.name}
+      {small ? null : <span className="text-[var(--dim)]">· {v.chain}</span>}
+    </span>
   );
 }
