@@ -19,7 +19,7 @@ import {
 import BookPanel from "./book";
 import PerpChart from "./chart";
 import { useAuth } from "../../../lib/auth";
-import { VENUES, fetchVenueTerms, type VenueTerms } from "../../../lib/venues";
+import { fetchVenueTerms, type VenueTerms } from "../../../lib/venues";
 import { AccountProvider, useAccount } from "./account";
 import OrderForm from "./order-form";
 import Positions from "./positions";
@@ -98,7 +98,7 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
       style={themeVars}
       className={`flex flex-col bg-[var(--bg)] text-[var(--paper)] ${preview ? "pointer-events-none h-full overflow-hidden rounded-2xl border border-white/10" : "min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"}`}
     >
-      <Header preview={preview} />
+      <Header preview={preview} hypeUsd={mids.HYPE ?? null} />
       <div
         className={`flex min-h-0 flex-col ${preview ? "flex-1 flex-row" : "lg:h-[calc(100dvh-3.5rem-2.25rem)] lg:flex-row"}`}
       >
@@ -118,7 +118,7 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
         <aside
           className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[310px] lg:overflow-y-auto lg:border-l"}`}
         >
-          <OrderForm key={market.id} market={market} ctx={ctx} terms={terms} preview={preview} />
+          <OrderForm key={market.id} market={market} ctx={ctx} terms={terms} hypeUsd={mids.HYPE ?? null} preview={preview} />
         </aside>
       </div>
       {preview ? null : (
@@ -130,7 +130,7 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
             <BottomTabs mobile market={market} szDecimals={szDecimals} mids={mids} />
           </section>
           <Ticker ctxs={ctxs} mids={mids} current={market.id} onPick={pick} />
-          <MobileTrade market={market} ctx={ctx} terms={terms} />
+          <MobileTrade market={market} ctx={ctx} terms={terms} hypeUsd={mids.HYPE ?? null} />
         </>
       )}
     </div>
@@ -142,11 +142,11 @@ function Panel({ className = "", children }: { className?: string; children: Rea
   return <section className={`min-h-0 min-w-0 overflow-hidden bg-[var(--panel)] ${className}`}>{children}</section>;
 }
 
-function Header({ preview }: { preview: boolean }) {
+function Header({ preview, hypeUsd }: { preview: boolean; hypeUsd: number | null }) {
   const { authenticated, address, login } = useAuth();
   const { balances } = useAccount();
   const [walletOpen, setWalletOpen] = useState(false);
-  const total = balances ? balances.arbitrum.usdc + balances.monad.usdc : null;
+  const total = balances ? balances.elysium.usdc + (hypeUsd ? balances.elysium.gas * hypeUsd : 0) : null;
   return (
     <header className="flex h-14 shrink-0 items-center gap-6 border-b border-[var(--line)] px-4">
       <Link href="/" aria-label="Encrypted Finance home" className="shrink-0">
@@ -173,7 +173,7 @@ function Header({ preview }: { preview: boolean }) {
           Log in
         </button>
       )}
-      {walletOpen ? <WalletModal onClose={() => setWalletOpen(false)} /> : null}
+      {walletOpen ? <WalletModal hypeUsd={hypeUsd} onClose={() => setWalletOpen(false)} /> : null}
     </header>
   );
 }
@@ -293,7 +293,6 @@ function MarketBar({
                   <span className="flex items-center gap-2">
                     <Badge market={m} size={22} />
                     <span>{m.label}</span>
-                    <VenueChip venue={m.venue} small />
                   </span>
                   <span className="w-24 text-right tabular-nums">{fmtPx(p, c?.szDecimals)}</span>
                   <span className={`w-16 text-right tabular-nums ${ch >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}`}>
@@ -321,10 +320,6 @@ function MarketBar({
         tone={ctx ? (ctx.funding >= 0 ? "long" : "short") : undefined}
       />
       <Stat label="Next funding" value={countdown} />
-      <div className="ml-auto flex shrink-0 items-center gap-2 rounded-lg border border-[var(--line)] px-2.5 py-1.5" title="Market data from Hyperliquid. Orders execute on the venue shown.">
-        <span className="text-[11px] text-[var(--dim)]">Executes on</span>
-        <VenueChip venue={market.venue} />
-      </div>
     </div>
   );
 }
@@ -434,7 +429,7 @@ function Ticker({
 }
 
 /** Phones: Buy / Sell bar pinned to the bottom; either button opens the order form as a sheet. */
-function MobileTrade({ market, ctx, terms }: { market: PerpMarket; ctx: AssetCtx | null; terms: VenueTerms | null }) {
+function MobileTrade({ market, ctx, terms, hypeUsd }: { market: PerpMarket; ctx: AssetCtx | null; terms: VenueTerms | null; hypeUsd: number | null }) {
   const [side, setSide] = useState<"long" | "short" | null>(null);
 
   useEffect(() => {
@@ -496,7 +491,7 @@ function MobileTrade({ market, ctx, terms }: { market: PerpMarket; ctx: AssetCtx
                   </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} terms={terms} initialSide={side} />
+                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} terms={terms} hypeUsd={hypeUsd} initialSide={side} />
                 </div>
               </div>
             </div>,
@@ -504,16 +499,5 @@ function MobileTrade({ market, ctx, terms }: { market: PerpMarket; ctx: AssetCtx
           )
         : null}
     </>
-  );
-}
-
-function VenueChip({ venue, small = false }: { venue: keyof typeof VENUES; small?: boolean }) {
-  const v = VENUES[venue];
-  return (
-    <span className={`inline-flex items-center gap-1.5 ${small ? "text-[11px] text-[var(--dim)]" : "text-[12.5px] text-[var(--paper)]"}`}>
-      <img src={v.logo} alt="" aria-hidden className={`${small ? "h-3.5 w-3.5" : "h-4.5 w-4.5"} rounded-[4px]`} />
-      {v.name}
-      {small ? null : <span className="text-[var(--dim)]">· {v.chain}</span>}
-    </span>
   );
 }

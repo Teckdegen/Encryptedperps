@@ -2,17 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useAuth } from "../../../lib/auth";
+import { callApi, streamApi, useAuth } from "../../../lib/auth";
 import { fmtPx, fmtSz, fmtUsd, pxDecimals, type AssetCtx, type PerpMarket } from "../../../lib/hl";
-import { VENUES, liqThresholdP, type VenueTerms } from "../../../lib/venues";
-import { openPosition, planOpen, venueChain, type FlowStep, type FlowStepId } from "../../../lib/exec/trade";
-import { CHAINS } from "../../../lib/exec/chains";
+import { liqThresholdP, type VenueTerms } from "../../../lib/venues";
 import { useAccount } from "./account";
 import { FlowModal } from "./wallet";
 
 type Side = "long" | "short";
 type Kind = "market" | "limit";
-type Margin = "isolated" | "cross";
+type Pay = "HYPE" | "USDC";
+type Quote = { payAmount: number; payAsset: Pay; payUsd: number; feeUsd: number };
 
 const PRESETS = [10, 25, 50, 100, 500, 1000];
 
@@ -20,39 +19,37 @@ export default function OrderForm({
   market,
   ctx,
   terms,
+  hypeUsd = null,
   preview = false,
   initialSide = "long",
 }: {
   market: PerpMarket;
   ctx: AssetCtx | null;
   terms: VenueTerms | null;
+  hypeUsd?: number | null;
   preview?: boolean;
   initialSide?: Side;
 }) {
-  const { authenticated: isConnected, login, address, walletClient } = useAuth();
+  const { authenticated: isConnected, login, accessToken, tradingEnabled, enableTrading } = useAuth();
   const { balances, positions, refresh } = useAccount();
-  const [flow, setFlow] = useState<{ steps: FlowStep[]; error: string | null; done: boolean } | null>(null);
-  const venue = VENUES[market.venue];
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<Kind>("market");
-  const marginMode: Margin = "isolated";
   const [levPick, setLev] = useState(100);
   const [levOpen, setLevOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
   const [inUsd, setInUsd] = useState(true);
+  const [pay, setPay] = useState<Pay>("HYPE");
   const [tpsl, setTpsl] = useState(false);
   const [tp, setTp] = useState("");
   const [sl, setSl] = useState("");
+  const [quote, setQuote] = useState<{ key: string; q: Quote | null; err: string | null } | null>(null);
+  const [flow, setFlow] = useState<{ stage: string; error: string | null } | null>(null);
 
+  const base = market.label.split("/")[0];
   const szDec = ctx?.szDecimals ?? 4;
   const mark = ctx?.markPx ?? 0;
   const mid = ctx?.midPx ?? mark;
-  const chainKey = venueChain(market);
-  const otherKey = chainKey === "monad" ? "arbitrum" : "monad";
-  // USDC usable for this venue: on its chain now, or bridgeable from the other chain
-  const available = balances ? balances[chainKey].usdc + balances[otherKey].usdc : 0;
-  const marginUsed = positions.reduce((t, p) => t + p.margin, 0);
 
   const entry = kind === "limit" && Number(price) > 0 ? Number(price) : mark;
   const amt = Number(amount) || 0;
@@ -62,7 +59,6 @@ export default function OrderForm({
   const maxLev = terms?.maxLev ?? 1000;
   const lev = Math.min(maxLev, Math.max(minLev, levPick));
   const margin = notional / lev;
-  // venue liquidation: position closes once losses reach thr% of margin
   const thr = terms ? liqThresholdP(terms, lev) : 80;
   const move = thr / 100 / lev;
   const liq = entry && notional ? (side === "long" ? entry * (1 - move) : entry * (1 + move)) : 0;
@@ -71,76 +67,89 @@ export default function OrderForm({
   const fee = (notional * openFeeP) / 100;
   const belowMin = terms?.minPositionUsd != null && notional > 0 && notional < terms.minPositionUsd;
 
+  const hype = balances?.elysium.gas ?? 0;
+  const usdc = balances?.elysium.usdc ?? 0;
+  const spendableUsd = pay === "HYPE" ? Math.max(0, hype - 0.003) * (hypeUsd ?? 0) : usdc;
+  const marginUsed = positions.reduce((t, p) => t + p.margin, 0);
+
+  // live quote: what this order takes from the Elysium balance
+  const quoteKey = `${market.id}:${margin.toFixed(4)}:${pay}`;
+  useEffect(() => {
+    if (!isConnected || preview || !(margin > 0)) return;
+    let cancelled = false;
+    const t = window.setTimeout(async () => {
+      try {
+        const q = await callApi<Quote>(await accessToken(), "/api/trade/quote", { market: market.id, marginUsd: margin, payAsset: pay });
+        if (!cancelled) setQuote({ key: quoteKey, q, err: null });
+      } catch (e) {
+        if (!cancelled) setQuote({ key: quoteKey, q: null, err: (e as Error).message });
+      }
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [quoteKey, isConnected, preview, margin, market.id, pay, accessToken]);
+  const live = quote?.key === quoteKey ? quote : null;
+
   const sideColor = side === "long" ? "var(--long)" : "var(--short)";
   const clean = (v: string) => v.replace(/[^0-9.]/g, "");
-
   const flipUnit = () => {
     if (amt && entry) setAmount(inUsd ? (amt / entry).toFixed(szDec) : (amt * entry).toFixed(2));
     setInUsd((v) => !v);
   };
 
   async function submit() {
-    if (!address || preview) return;
-    const label = (id: FlowStepId) =>
-      id === "bridge" ? `Move USDC to ${CHAINS[chainKey].name} (Relay)` : id === "approve" ? `Approve USDC for ${venue.name}` : `Open ${side} on ${venue.name}`;
-    setFlow({ steps: [], error: null, done: false });
+    if (preview) return;
+    setFlow({ stage: "preparing", error: null });
     try {
-      const plan = await planOpen(market, margin, address);
-      if (plan.blocker) return setFlow({ steps: [], error: plan.blocker, done: false });
-      const ids: FlowStepId[] = plan.bridgeUsd > 0 ? ["bridge", "approve", "open"] : ["approve", "open"];
-      let steps: FlowStep[] = ids.map((id) => ({ id, label: label(id), status: "todo" }));
-      setFlow({ steps, error: null, done: false });
-      const update = (id: FlowStepId, patch: Partial<FlowStep>) => {
-        steps = steps.map((s) => (s.id === id ? { ...s, ...patch } : s));
-        setFlow((f) => (f ? { ...f, steps } : f));
-      };
-      await openPosition({
-        market,
-        side,
-        marginUsd: margin,
-        leverage: lev,
-        takeProfit: tpsl && Number(tp) > 0 ? Number(tp) : undefined,
-        stopLoss: tpsl && Number(sl) > 0 ? Number(sl) : undefined,
-        owner: address,
-        walletClient,
-        plan,
-        update,
-      });
-      setFlow((f) => (f ? { ...f, done: true } : f));
+      if (!tradingEnabled) await enableTrading();
+      await streamApi(
+        await accessToken(),
+        "/api/trade/open",
+        {
+          market: market.id,
+          side,
+          marginUsd: margin,
+          leverage: lev,
+          payAsset: pay,
+          takeProfit: tpsl && Number(tp) > 0 ? Number(tp) : undefined,
+          stopLoss: tpsl && Number(sl) > 0 ? Number(sl) : undefined,
+        },
+        (l) => l.stage !== "error" && setFlow({ stage: l.stage, error: null }),
+      );
+      setFlow({ stage: "done", error: null });
       setAmount("");
       refresh();
       window.setTimeout(refresh, 6000);
     } catch (e) {
-      const msg = (e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? "Something went wrong.";
-      setFlow((f) => ({
-        steps: (f?.steps ?? []).map((s) => (s.status === "active" ? { ...s, status: "error" } : s)),
-        error: /reject|denied|cancel/i.test(msg) ? "You cancelled in the wallet. Nothing else was sent." : msg.split("\n")[0],
-        done: false,
-      }));
+      setFlow((f) => ({ stage: f?.stage ?? "preparing", error: (e as Error).message }));
       refresh();
     }
   }
 
+  const payLabel = live?.q
+    ? live.q.payAmount === 0
+      ? "Uses collateral already in your account"
+      : `${live.q.payAmount.toLocaleString("en-US", { maximumFractionDigits: pay === "HYPE" ? 4 : 2 })} ${pay} (${fmtUsd(live.q.payUsd)})`
+    : live?.err ?? null;
+  const cantAfford = Boolean(live?.q && live.q.payAmount > 0 && live.q.payUsd > spendableUsd + 0.01);
+
   let cta: { label: string; disabled: boolean; onClick?: () => void; style: "paper" | "side" | "muted" };
   if (!isConnected) cta = { label: "Log in to trade", disabled: false, onClick: () => !preview && login(), style: "paper" };
-  else if (terms && !terms.open) cta = { label: `${venue.name} market closed`, disabled: true, style: "muted" };
+  else if (terms && !terms.open) cta = { label: "Market closed", disabled: true, style: "muted" };
   else if (!amt) cta = { label: "Enter an amount", disabled: true, style: "muted" };
   else if (kind === "limit") cta = { label: "Limit orders coming soon", disabled: true, style: "muted" };
-  else if (belowMin) cta = { label: `Min order ${fmtUsd(terms!.minPositionUsd!)} on ${venue.name}`, disabled: true, style: "muted" };
-  else if (balances && margin > available) cta = { label: "Not enough USDC", disabled: true, style: "muted" };
-  else if (!mark) cta = { label: "Waiting for price…", disabled: true, style: "muted" };
+  else if (belowMin) cta = { label: `Min order ${fmtUsd(terms!.minPositionUsd!)}`, disabled: true, style: "muted" };
+  else if (cantAfford) cta = { label: `Not enough ${pay}`, disabled: true, style: "muted" };
+  else if (!mark || !live?.q) cta = { label: live?.err ? "Unavailable right now" : "Getting price…", disabled: true, style: "muted" };
   else cta = { label: `${side === "long" ? "Buy / Long" : "Sell / Short"} ${market.label}`, disabled: false, onClick: () => void submit(), style: "side" };
 
   return (
     <div className="flex flex-col text-[13px]">
       <div className="space-y-3 p-3">
         <div className="flex gap-2">
-          <span
-            className="grid h-10 shrink-0 place-items-center rounded-lg border border-[var(--line)] bg-[var(--raised)]/50 px-3 text-[13px] capitalize text-[var(--paper)]"
-            title="Both venues use isolated margin"
-          >
-            {marginMode}
-          </span>
+          <span className="grid h-10 shrink-0 place-items-center rounded-lg border border-[var(--line)] bg-[var(--raised)]/50 px-3 text-[13px] text-[var(--paper)]">Isolated</span>
           <button
             type="button"
             onClick={() => setLevOpen(true)}
@@ -174,9 +183,7 @@ export default function OrderForm({
               key={s}
               type="button"
               onClick={() => setSide(s)}
-              className={`h-9 rounded-lg text-[13.5px] font-medium transition-colors ${
-                side === s ? "text-[#0f0f0f]" : "text-[var(--mist)] hover:text-[var(--paper)]"
-              }`}
+              className={`h-9 rounded-lg text-[13.5px] font-medium transition-colors ${side === s ? "text-[#0f0f0f]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
               style={side === s ? { background: s === "long" ? "var(--long)" : "var(--short)" } : undefined}
             >
               {s === "long" ? "Buy / Long" : "Sell / Short"}
@@ -188,11 +195,7 @@ export default function OrderForm({
           <div className="rounded-lg border border-[var(--line)] px-3 py-2.5 focus-within:border-[var(--mist)]">
             <div className="flex items-center justify-between text-[12.5px] text-[var(--mist)]">
               <span>Limit price</span>
-              <button
-                type="button"
-                onClick={() => setPrice(mid.toFixed(pxDecimals(mid || 1, szDec)))}
-                className="rounded-md bg-[var(--raised)] px-2 py-0.5 font-medium text-[var(--paper)]"
-              >
+              <button type="button" onClick={() => setPrice(mid.toFixed(pxDecimals(mid || 1, szDec)))} className="rounded-md bg-[var(--raised)] px-2 py-0.5 font-medium text-[var(--paper)]">
                 Mid
               </button>
             </div>
@@ -209,14 +212,9 @@ export default function OrderForm({
 
         <div className="rounded-lg border border-[var(--line)] px-3 py-2.5 focus-within:border-[var(--mist)]">
           <div className="flex items-center justify-between text-[12.5px] text-[var(--mist)]">
-            <span>Amount</span>
-            <button
-              type="button"
-              onClick={flipUnit}
-              className="rounded-md bg-[var(--raised)] px-2 py-0.5 font-medium text-[var(--paper)]"
-              title="Switch unit"
-            >
-              {inUsd ? "USD" : market.label.split("/")[0]} ⇄
+            <span>Size</span>
+            <button type="button" onClick={flipUnit} className="rounded-md bg-[var(--raised)] px-2 py-0.5 font-medium text-[var(--paper)]" title="Switch unit">
+              {inUsd ? "USD" : base} ⇄
             </button>
           </div>
           <input
@@ -225,11 +223,38 @@ export default function OrderForm({
             value={amount}
             onChange={(e) => setAmount(clean(e.target.value))}
             className="mt-1.5 w-full bg-transparent text-[17px] text-[var(--paper)] outline-none placeholder:text-[var(--mist)]"
-            aria-label="Amount"
+            aria-label="Position size"
           />
-          <p className="mt-1 text-[12.5px] text-[var(--mist)]">
-            ≈ {inUsd ? `${fmtSz(coinSize, szDec)} ${market.label.split("/")[0]}` : fmtUsd(notional)}
-          </p>
+          <p className="mt-1 text-[12.5px] text-[var(--mist)]">≈ {inUsd ? `${fmtSz(coinSize, szDec)} ${base}` : fmtUsd(notional)}</p>
+        </div>
+
+        <div className="rounded-lg border border-[var(--line)] p-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[12.5px] text-[var(--mist)]">Pay with</span>
+            <div className="flex gap-1 rounded-md bg-[var(--raised)]/60 p-0.5">
+              {(["HYPE", "USDC"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPay(p)}
+                  className={`flex items-center gap-1.5 rounded px-2 py-1 text-[12px] font-medium ${pay === p ? "bg-[var(--panel)] text-[var(--paper)]" : "text-[var(--mist)]"}`}
+                >
+                  <img src={p === "HYPE" ? "https://app.hyperliquid.xyz/coins/HYPE.svg" : "https://app.hyperliquid.xyz/coins/USDC.svg"} alt="" aria-hidden className="h-3.5 w-3.5 rounded-full" />
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-[12.5px]">
+            <span className="shrink-0 text-[var(--mist)]">You pay</span>
+            <span className="truncate text-right tabular-nums text-[var(--paper)]">{margin > 0 && isConnected ? payLabel ?? "…" : "—"}</span>
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[12px]">
+            <span className="text-[var(--dim)]">Balance</span>
+            <span className="tabular-nums text-[var(--dim)]">
+              {isConnected && balances ? (pay === "HYPE" ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })} HYPE` : `${usdc.toFixed(2)} USDC`) : "—"}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-4 gap-2">
@@ -237,9 +262,10 @@ export default function OrderForm({
             <button
               key={p}
               type="button"
-              disabled={!available}
+              disabled={!spendableUsd}
               onClick={() => {
-                const usd = (available * lev * p) / 100;
+                // leave ~3% for conversion costs
+                const usd = spendableUsd * 0.97 * lev * (p / 100);
                 setAmount(inUsd ? usd.toFixed(2) : entry ? (usd / entry).toFixed(szDec) : "");
               }}
               className="h-8 rounded-md bg-[var(--raised)]/70 text-[12px] text-[var(--mist)] transition-colors enabled:hover:text-[var(--paper)] disabled:cursor-not-allowed"
@@ -249,9 +275,10 @@ export default function OrderForm({
           ))}
         </div>
 
-        <div className="space-y-2.5">
-          <Check label="Take profit / Stop loss" checked={tpsl} onChange={setTpsl} />
-        </div>
+        <label className="flex cursor-pointer items-center gap-2.5 text-[var(--mist)] hover:text-[var(--paper)]">
+          <input type="checkbox" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} className="h-4 w-4 accent-[var(--stone)]" />
+          Take profit / Stop loss
+        </label>
 
         {tpsl ? (
           <div className="grid grid-cols-2 gap-2">
@@ -278,11 +305,7 @@ export default function OrderForm({
           disabled={cta.disabled}
           onClick={cta.onClick}
           className={`h-11 w-full rounded-lg text-[14px] font-semibold transition-[filter] ${
-            cta.style === "paper"
-              ? "bg-[var(--paper)] text-[#161616] hover:brightness-95"
-              : cta.style === "muted"
-                ? "cursor-not-allowed text-[var(--long)]"
-                : "text-[#0f0f0f] hover:brightness-105"
+            cta.style === "paper" ? "bg-[var(--paper)] text-[#161616] hover:brightness-95" : cta.style === "muted" ? "cursor-not-allowed" : "text-[#0f0f0f] hover:brightness-105"
           }`}
           style={
             cta.style === "muted"
@@ -297,42 +320,24 @@ export default function OrderForm({
 
         <div className="space-y-2">
           <Line label="Order value" value={fmtUsd(notional)} />
-          <Line label="Margin required" value={fmtUsd(margin)} />
+          <Line label="Margin" value={fmtUsd(margin)} />
           <Line label="Est. liquidation" value={liq ? fmtPx(liq, szDec) : "—"} />
           <Line label={`Open fee (${openFeeP.toFixed(3)}%)`} value={fmtUsd(fee)} />
           <Line label="Close fee" value={`${closeFeeP.toFixed(3)}%`} />
           {terms?.minPositionUsd != null ? <Line label="Min order" value={fmtUsd(terms.minPositionUsd)} /> : null}
           <Line label="Max leverage" value={`${maxLev}x`} />
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--mist)]">Executes on</span>
-            <span className="flex items-center gap-1.5 text-[var(--paper)]">
-              <img src={venue.logo} alt="" aria-hidden className="h-4 w-4 rounded-[4px]" />
-              {venue.name} · {venue.chain}
-            </span>
-          </div>
         </div>
       </div>
 
       <div className="space-y-2 border-t border-[var(--line)] p-3">
         <p className="text-[14px] font-medium text-[var(--paper)]">Account</p>
-        <Line label={`USDC on ${CHAINS[chainKey].name}`} value={isConnected && balances ? fmtUsd(balances[chainKey].usdc) : "—"} />
-        <Line label={`USDC on ${CHAINS[otherKey].name}`} value={isConnected && balances ? fmtUsd(balances[otherKey].usdc) : "—"} />
-        <Line label={`${CHAINS[chainKey].gasSymbol} for gas`} value={isConnected && balances ? balances[chainKey].gas.toFixed(chainKey === "monad" ? 2 : 5) : "—"} />
+        <Line label="HYPE" value={isConnected && balances ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })}${hypeUsd ? ` (${fmtUsd(hype * hypeUsd)})` : ""}` : "—"} />
+        <Line label="USDC" value={isConnected && balances ? fmtUsd(usdc) : "—"} />
         <Line label="Margin in positions" value={isConnected ? fmtUsd(marginUsed) : "—"} />
-        <p className="pt-1 text-[12px] leading-[1.5] text-[var(--dim)]">
-          Chart, prices, order book and funding are from Hyperliquid. Orders execute on {venue.name} ({venue.chain}) at its own oracle price, within 1% slippage. USDC on the other chain is bridged over with Relay first.
-        </p>
+        <p className="pt-1 text-[12px] leading-[1.5] text-[var(--dim)]">Chart and prices from Hyperliquid. Orders fill at the oracle price within 1% slippage.</p>
       </div>
 
-      {flow ? (
-        <FlowModal
-          title={`${side === "long" ? "Long" : "Short"} ${market.label} · ${lev}x`}
-          steps={flow.steps}
-          error={flow.error}
-          done={flow.done}
-          onClose={() => setFlow(null)}
-        />
-      ) : null}
+      {flow ? <FlowModal title={`${side === "long" ? "Long" : "Short"} ${market.label} · ${lev}x`} stage={flow.stage} error={flow.error} onClose={() => setFlow(null)} /> : null}
 
       {levOpen ? (
         <LeverageModal
@@ -341,7 +346,6 @@ export default function OrderForm({
           min={minLev}
           max={maxLev}
           liqAt={(l) => (terms ? liqThresholdP(terms, l) : 80)}
-          marginMode={marginMode}
           onClose={() => setLevOpen(false)}
           onConfirm={(v) => {
             setLev(v);
@@ -359,7 +363,6 @@ function LeverageModal({
   min,
   max,
   liqAt,
-  marginMode,
   onClose,
   onConfirm,
 }: {
@@ -368,18 +371,17 @@ function LeverageModal({
   min: number;
   max: number;
   liqAt: (lev: number) => number;
-  marginMode: Margin;
   onClose: () => void;
   onConfirm: (v: number) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const [text, setText] = useState(String(value));
   const stops = [min, 10, 50, 100, 250, 500, max].filter((v, i, a) => v >= min && v <= max && a.indexOf(v) === i);
-  const levToSlider = (lev: number) => {
+  const toSlider = (lev: number) => {
     for (let i = 0; i < stops.length - 1; i++) if (lev <= stops[i + 1]) return i + (lev - stops[i]) / (stops[i + 1] - stops[i]);
     return stops.length - 1;
   };
-  const sliderToLev = (v: number) => {
+  const fromSlider = (v: number) => {
     const i = Math.min(stops.length - 2, Math.floor(v));
     return stops[i] + (v - i) * (stops[i + 1] - stops[i]);
   };
@@ -400,25 +402,18 @@ function LeverageModal({
     setDraft(n);
     setText(String(n));
   };
-
   const risk = draft >= 500 ? "Extreme" : draft >= 100 ? "Very high" : draft >= 25 ? "High" : "Moderate";
   const thr = liqAt(draft);
-  const move = (thr / draft).toFixed(draft >= 100 ? 3 : 2);
+  const moveP = (thr / draft).toFixed(draft >= 100 ? 3 : 2);
 
   return createPortal(
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Adjust leverage"
-        onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-2xl border border-white/10 bg-[#1d1d1d] p-5 text-[#f5f2ee] shadow-2xl"
-      >
+      <div role="dialog" aria-modal="true" aria-label="Adjust leverage" onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-[420px] rounded-2xl border border-white/10 bg-[#1d1d1d] p-5 text-[#f5f2ee] shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-[18px] font-medium">Adjust leverage</p>
             <p className="mt-0.5 text-[13px] text-[#b8b2ac]">
-              {market.label} · {min}x to {max}x on {VENUES[market.venue].name}
+              {market.label} · {min}x to {max}x
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-[#b8b2ac] hover:bg-white/5 hover:text-[#f5f2ee]">
@@ -438,7 +433,7 @@ function LeverageModal({
             onChange={(e) => {
               const t = e.target.value.replace(/[^0-9]/g, "");
               setText(t);
-              if (t) set(Number(t));
+              if (t && Number(t) >= min) set(Number(t));
             }}
             onBlur={() => setText(String(draft))}
             className="h-12 min-w-0 flex-1 bg-transparent pl-6 text-right text-[24px] font-medium outline-none"
@@ -450,16 +445,7 @@ function LeverageModal({
           </button>
         </div>
 
-        <input
-          type="range"
-          min={0}
-          max={stops.length - 1}
-          step={0.005}
-          value={levToSlider(draft)}
-          onChange={(e) => set(sliderToLev(Number(e.target.value)))}
-          className="mt-5 w-full accent-[#f5f2ee]"
-          aria-label="Leverage slider"
-        />
+        <input type="range" min={0} max={stops.length - 1} step={0.005} value={toSlider(draft)} onChange={(e) => set(fromSlider(Number(e.target.value)))} className="mt-5 w-full accent-[#f5f2ee]" aria-label="Leverage slider" />
         <div className="mt-1 flex justify-between text-[11.5px] text-[#7d7771]">
           {stops.map((s) => (
             <span key={s}>{s}x</span>
@@ -467,7 +453,7 @@ function LeverageModal({
         </div>
 
         <div className="mt-4 grid grid-cols-6 gap-1.5">
-          {PRESETS.map((p) => (
+          {PRESETS.filter((p) => p >= min && p <= max).map((p) => (
             <button
               key={p}
               type="button"
@@ -480,15 +466,10 @@ function LeverageModal({
         </div>
 
         <div className="mt-4 rounded-xl bg-white/[0.04] px-4 py-3 text-[12.5px] leading-[1.5] text-[#b8b2ac]">
-          <span className={draft >= 100 ? "text-[#f0616d]" : "text-[#f5f2ee]"}>{risk} risk.</span> At {draft}x, a {move}% move against
-          you wipes out the position&apos;s margin.
+          <span className={draft >= 100 ? "text-[#f0616d]" : "text-[#f5f2ee]"}>{risk} risk.</span> At {draft}x the position is liquidated at a {thr.toFixed(0)}% loss of margin, about a {moveP}% move against you.
         </div>
 
-        <button
-          type="button"
-          onClick={() => onConfirm(draft)}
-          className="mt-5 h-12 w-full rounded-xl bg-[#f5f2ee] text-[15px] font-semibold text-[#161616] hover:brightness-95"
-        >
+        <button type="button" onClick={() => onConfirm(draft)} className="mt-5 h-12 w-full rounded-xl bg-[#f5f2ee] text-[15px] font-semibold text-[#161616] hover:brightness-95">
           Confirm {draft}x
         </button>
       </div>
@@ -505,20 +486,11 @@ function Chevron() {
   );
 }
 
-function Line({ label, value, tone }: { label: string; value: string; tone?: "long" }) {
+function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between">
       <span className="text-[var(--mist)]">{label}</span>
-      <span className={`tabular-nums ${tone === "long" ? "text-[var(--long)]" : "text-[var(--paper)]"}`}>{value}</span>
+      <span className="tabular-nums text-[var(--paper)]">{value}</span>
     </div>
-  );
-}
-
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2.5 text-[var(--mist)] hover:text-[var(--paper)]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--stone)]" />
-      {label}
-    </label>
   );
 }

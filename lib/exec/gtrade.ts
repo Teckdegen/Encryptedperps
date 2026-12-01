@@ -81,7 +81,7 @@ export async function openGtrade(args: {
   args.onStep?.("approve");
   const allowance = await pc.readContract({ address: USDC, abi: erc20Abi, functionName: "allowance", args: [owner, GTRADE_DIAMOND] });
   if (allowance < collateral) {
-    const h = await wc.writeContract({ address: USDC, abi: erc20Abi, functionName: "approve", args: [GTRADE_DIAMOND, collateral], account: owner, chain: CHAINS.arbitrum.chain });
+    const h = await wc.writeContract({ address: USDC, abi: erc20Abi, functionName: "approve", args: [GTRADE_DIAMOND, collateral], account: wc.account!, chain: CHAINS.arbitrum.chain });
     await pc.waitForTransactionReceipt({ hash: h });
   }
 
@@ -112,7 +112,7 @@ export async function openGtrade(args: {
       Math.round(slippagePct * 1000), // 1e3 precision: 1000 = 1%
       zeroAddress,
     ],
-    account: owner,
+    account: wc.account!,
     chain: CHAINS.arbitrum.chain,
   });
   args.onStep?.("open", hash);
@@ -158,7 +158,7 @@ export async function fetchGtradePositions(owner: `0x${string}`): Promise<Gtrade
 export async function closeGtrade(wc: WalletClient, owner: `0x${string}`, index: number, pairIndex: number) {
   const price = await gtradePrice(pairIndex);
   const pc = publicClient("arbitrum");
-  const hash = await wc.writeContract({ address: GTRADE_DIAMOND, abi: GTRADE_ABI, functionName: "closeTradeMarket", args: [index, to1e10(price)], account: owner, chain: CHAINS.arbitrum.chain });
+  const hash = await wc.writeContract({ address: GTRADE_DIAMOND, abi: GTRADE_ABI, functionName: "closeTradeMarket", args: [index, to1e10(price)], account: wc.account!, chain: CHAINS.arbitrum.chain });
   const receipt = await pc.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error("gTrade rejected the close.");
   return hash;

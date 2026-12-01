@@ -1,11 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "../../../lib/auth";
-import { closeGtrade } from "../../../lib/exec/gtrade";
-import { closeLeverUp } from "../../../lib/exec/leverup";
-import { PERP_MARKETS, fmtPx, type PerpMarket } from "../../../lib/hl";
-import { VENUES } from "../../../lib/venues";
+import { streamApi, useAuth } from "../../../lib/auth";
+import { PERP_MARKETS, coinIcon, fmtPx, type PerpMarket } from "../../../lib/hl";
 import { useAccount, type Position } from "./account";
 
 const fmt$ = (v: number) => `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -18,7 +15,7 @@ function marketFor(p: Position): PerpMarket | undefined {
 
 /** Open positions on both venues, valued at Hyperliquid's mark (an estimate: each venue settles at its own oracle). */
 export default function Positions({ mids }: { mids: Record<string, number> }) {
-  const { authenticated, address, walletClient } = useAuth();
+  const { authenticated, accessToken } = useAuth();
   const { positions, refresh } = useAccount();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,19 +23,19 @@ export default function Positions({ mids }: { mids: Record<string, number> }) {
   if (!authenticated) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">Log in to see your positions.</p>;
   if (positions.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">No open positions.</p>;
 
+  // closing returns the proceeds to the Elysium balance (as HYPE)
   const close = async (p: Position) => {
-    if (!address) return;
+    const m = marketFor(p);
+    if (!m) return;
     const key = `${p.venue}:${p.id}`;
     setBusy(key);
     setError(null);
     try {
-      if (p.venue === "leverup") await closeLeverUp(await walletClient("monad"), address, p.id);
-      else await closeGtrade(await walletClient("arbitrum"), address, p.id, p.pairIndex);
+      await streamApi(await accessToken(), "/api/trade/close", { market: m.id, id: p.id, receive: "HYPE" }, () => {});
       refresh();
       window.setTimeout(refresh, 6000);
     } catch (e) {
-      const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? "Close failed.";
-      setError(/reject|denied|cancel/i.test(msg) ? "Close cancelled." : msg.split("\n")[0]);
+      setError((e as Error).message);
     } finally {
       setBusy(null);
     }
@@ -67,7 +64,7 @@ export default function Positions({ mids }: { mids: Record<string, number> }) {
         return (
           <div key={key} className="grid grid-cols-[1.3fr_0.8fr_1fr_1fr_1fr_1fr_1.1fr_0.9fr] items-center border-t border-[var(--line)] px-4 py-2.5 text-[12.5px] tabular-nums">
             <span className="flex items-center gap-2">
-              <img src={VENUES[p.venue].logo} alt="" aria-hidden className="h-4 w-4 rounded-[4px]" />
+              {m ? <img src={coinIcon(m.coin)} alt="" aria-hidden className="h-4 w-4 rounded-full" /> : null}
               {m?.label ?? (p.venue === "leverup" ? p.pair : `#${p.pairIndex}`)}
               <span className="text-[11px] text-[var(--dim)]">{lev ? `${Math.round(lev)}x` : ""}</span>
             </span>

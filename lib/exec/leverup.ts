@@ -61,7 +61,7 @@ async function ensureAllowance(wc: WalletClient, owner: `0x${string}`, amount: b
   const pc = publicClient("monad");
   const allowance = await pc.readContract({ address: USDC, abi: erc20Abi, functionName: "allowance", args: [owner, LEVERUP_DIAMOND] });
   if (allowance >= amount) return null;
-  const hash = await wc.writeContract({ address: USDC, abi: erc20Abi, functionName: "approve", args: [LEVERUP_DIAMOND, amount], account: owner, chain: CHAINS.monad.chain });
+  const hash = await wc.writeContract({ address: USDC, abi: erc20Abi, functionName: "approve", args: [LEVERUP_DIAMOND, amount], account: wc.account!, chain: CHAINS.monad.chain });
   await pc.waitForTransactionReceipt({ hash });
   return hash;
 }
@@ -110,7 +110,7 @@ export async function openLeverUp(args: {
       BigInt(0),
     ],
     value: oracle.value,
-    account: owner,
+    account: wc.account!,
     chain: CHAINS.monad.chain,
   });
   args.onStep?.("open", hash);
@@ -162,7 +162,7 @@ export async function readLeverUpPositions(owner: `0x${string}`, pairBases: `0x$
 }
 
 export async function closeLeverUp(wc: WalletClient, owner: `0x${string}`, positionHash: `0x${string}`) {
-  const hash = await wc.writeContract({ address: LEVERUP_DIAMOND, abi: CLOSE_ABI, functionName: "closeTrade", args: [positionHash], account: owner, chain: CHAINS.monad.chain });
+  const hash = await wc.writeContract({ address: LEVERUP_DIAMOND, abi: CLOSE_ABI, functionName: "closeTrade", args: [positionHash], account: wc.account!, chain: CHAINS.monad.chain });
   const receipt = await publicClient("monad").waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error("LeverUp rejected the close.");
   return hash;
