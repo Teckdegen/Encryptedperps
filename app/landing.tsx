@@ -302,6 +302,9 @@ function Footer() {
       <div className="flex items-center justify-between gap-6">
         <p className="text-[14px]">© 2026 Encrypted Finance.</p>
         <div className="flex items-center gap-5">
+          <a href="/whitepaper" className="text-[14px] font-medium transition-colors hover:text-[#8a837c]">
+            Whitepaper
+          </a>
           <a
             href={ENCRYPT_TOKEN_URL}
             target="_blank"
@@ -626,6 +629,12 @@ export default function Landing() {
           <img src="/logo.png" alt="Encrypted Finance" className="h-9 w-9 sm:h-10 sm:w-10" />
         </a>
         <nav className="flex shrink-0 items-center gap-3.5 sm:gap-6" aria-label="Primary">
+          <a
+            href="/whitepaper"
+            className="hidden text-[14px] font-medium text-foreground/90 transition-colors hover:text-leaf sm:inline sm:text-[15px]"
+          >
+            Whitepaper
+          </a>
           <a
             href={ENCRYPT_TOKEN_URL}
             target="_blank"
