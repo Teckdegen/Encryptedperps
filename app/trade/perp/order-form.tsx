@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { callApi, streamApi, useAuth } from "../../../lib/auth";
+import { useAuth } from "../../../lib/auth";
+import { openPosition, quoteOpen } from "../../../lib/exec/flow";
 import { fmtPx, fmtSz, fmtUsd, pxDecimals, type AssetCtx, type PerpMarket } from "../../../lib/hl";
 import { liqThresholdP, type VenueTerms } from "../../../lib/venues";
 import { useAccount } from "./account";
@@ -30,7 +31,7 @@ export default function OrderForm({
   preview?: boolean;
   initialSide?: Side;
 }) {
-  const { authenticated: isConnected, login, accessToken } = useAuth();
+  const { authenticated: isConnected, login, address, walletFor } = useAuth();
   const { balances, positions, refresh } = useAccount();
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<Kind>("market");
@@ -75,11 +76,11 @@ export default function OrderForm({
   // live quote: what this order takes from the Elysium balance
   const quoteKey = `${market.id}:${margin.toFixed(4)}:${pay}`;
   useEffect(() => {
-    if (!isConnected || preview || !(margin > 0)) return;
+    if (!isConnected || !address || preview || !(margin > 0)) return;
     let cancelled = false;
     const t = window.setTimeout(async () => {
       try {
-        const q = await callApi<Quote>(await accessToken(), "/api/trade/quote", { market: market.id, marginUsd: margin, payAsset: pay });
+        const q = await quoteOpen(address, market, margin, pay);
         if (!cancelled) setQuote({ key: quoteKey, q, err: null });
       } catch (e) {
         if (!cancelled) setQuote({ key: quoteKey, q: null, err: (e as Error).message });
@@ -89,7 +90,7 @@ export default function OrderForm({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [quoteKey, isConnected, preview, margin, market.id, pay, accessToken]);
+  }, [quoteKey, isConnected, address, preview, margin, market, pay]);
   const live = quote?.key === quoteKey ? quote : null;
 
   const sideColor = side === "long" ? "var(--long)" : "var(--short)";
@@ -100,14 +101,14 @@ export default function OrderForm({
   };
 
   async function submit() {
-    if (preview) return;
+    if (preview || !address) return;
     setFlow({ stage: "preparing", error: null });
     try {
-      await streamApi(
-        await accessToken(),
-        "/api/trade/open",
+      await openPosition(
+        address,
+        walletFor,
         {
-          market: market.id,
+          market,
           side,
           marginUsd: margin,
           leverage: lev,
@@ -115,14 +116,15 @@ export default function OrderForm({
           takeProfit: tpsl && Number(tp) > 0 ? Number(tp) : undefined,
           stopLoss: tpsl && Number(sl) > 0 ? Number(sl) : undefined,
         },
-        (l) => l.stage !== "error" && setFlow({ stage: l.stage, error: null }),
+        (stage) => setFlow({ stage, error: null }),
       );
       setFlow({ stage: "done", error: null });
       setAmount("");
       refresh();
       window.setTimeout(refresh, 6000);
     } catch (e) {
-      setFlow((f) => ({ stage: f?.stage ?? "preparing", error: (e as Error).message }));
+      const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? "Something went wrong.";
+      setFlow((f) => ({ stage: f?.stage ?? "preparing", error: msg.split("\n")[0] }));
       refresh();
     }
   }

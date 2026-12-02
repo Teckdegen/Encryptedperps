@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { streamApi, useAuth } from "../../../lib/auth";
+import { useAuth } from "../../../lib/auth";
+import { closePosition } from "../../../lib/exec/flow";
 import { PERP_MARKETS, coinIcon, fmtPx, type PerpMarket } from "../../../lib/hl";
 import { useAccount, type Position } from "./account";
 
@@ -15,7 +16,7 @@ function marketFor(p: Position): PerpMarket | undefined {
 
 /** Open positions on both venues, valued at Hyperliquid's mark (an estimate: each venue settles at its own oracle). */
 export default function Positions({ mids }: { mids: Record<string, number> }) {
-  const { authenticated, accessToken } = useAuth();
+  const { authenticated, address, walletFor } = useAuth();
   const { positions, refresh } = useAccount();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,16 +27,17 @@ export default function Positions({ mids }: { mids: Record<string, number> }) {
   // closing returns the proceeds to the Elysium balance (as HYPE)
   const close = async (p: Position) => {
     const m = marketFor(p);
-    if (!m) return;
+    if (!m || !address) return;
     const key = `${p.venue}:${p.id}`;
     setBusy(key);
     setError(null);
     try {
-      await streamApi(await accessToken(), "/api/trade/close", { market: m.id, id: p.id, receive: "HYPE" }, () => {});
+      await closePosition(address, walletFor, { marketId: m.id, id: p.id, receive: "HYPE" });
       refresh();
       window.setTimeout(refresh, 6000);
     } catch (e) {
-      setError((e as Error).message);
+      const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? "Close failed.";
+      setError(msg.split("\n")[0]);
     } finally {
       setBusy(null);
     }

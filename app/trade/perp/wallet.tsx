@@ -3,7 +3,8 @@
 import QRCode from "qrcode";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { callApi, useAuth } from "../../../lib/auth";
+import { useAuth } from "../../../lib/auth";
+import { sendOnElysium } from "../../../lib/exec/flow";
 import { useAccount } from "./account";
 import { themeVars } from "./theme";
 
@@ -58,7 +59,7 @@ type Asset = "HYPE" | "USDC";
 
 /** Elysium wallet: balance, Send, Receive. Everything the user holds lives on Elysium. */
 export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd: number | null }) {
-  const { address, email, logout, accessToken } = useAuth();
+  const { address, email, logout, walletFor } = useAuth();
   const { balances, refresh } = useAccount();
   const [view, setView] = useState<"home" | "receive" | "send">("home");
   if (!address) return null;
@@ -76,10 +77,7 @@ export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd
         onBack={() => setView("home")}
         onClose={onClose}
         onSent={() => refresh()}
-        send={async (asset, to, amount) => {
-          const token = await accessToken();
-          return callApi<{ hash: string }>(token, "/api/wallet/send", { asset, to, amount });
-        }}
+        send={async (asset, to, amount) => ({ hash: await sendOnElysium(walletFor, asset, to, amount) })}
       />
     );
 
@@ -216,7 +214,8 @@ function SendView({
       setAmount("");
       onSent();
     } catch (e) {
-      setState({ busy: false, msg: (e as Error).message, error: true });
+      const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? "Send failed.";
+      setState({ busy: false, msg: msg.split("\n")[0], error: true });
     }
   };
 
