@@ -149,9 +149,9 @@ const REASONS = [
     body: "One balance covers both. Move from a Bitcoin long to a euro short without bridging, without a broker, and without opening a second account.",
   },
   {
-    title: "Web2 prop firms and traders",
+    title: "Web2 traders",
     logo: "",
-    body: "Built for prop firms and traders coming from Web2. You get blockchain speed and on-chain settlement, with the privacy you expect from a Web2 desk. Your trades are not broadcast to the market.",
+    body: "Built for traders coming from Web2. You get blockchain speed and on-chain settlement, with the privacy you expect from a Web2 broker. Your trades are not broadcast to the market.",
   },
 ];
 
