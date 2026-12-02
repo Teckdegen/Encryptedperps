@@ -30,7 +30,7 @@ export default function OrderForm({
   preview?: boolean;
   initialSide?: Side;
 }) {
-  const { authenticated: isConnected, login, accessToken, tradingEnabled, enableTrading } = useAuth();
+  const { authenticated: isConnected, login, accessToken } = useAuth();
   const { balances, positions, refresh } = useAccount();
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<Kind>("market");
@@ -103,7 +103,6 @@ export default function OrderForm({
     if (preview) return;
     setFlow({ stage: "preparing", error: null });
     try {
-      if (!tradingEnabled) await enableTrading();
       await streamApi(
         await accessToken(),
         "/api/trade/open",
