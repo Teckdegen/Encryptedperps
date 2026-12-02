@@ -104,16 +104,25 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
       >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <MarketBar market={market} ctx={ctx} ctxs={ctxs} mids={mids} terms={allTerms} onPick={pick} />
-          <div
-            className={`grid min-h-0 flex-1 gap-px bg-[var(--line)] ${preview ? "grid-cols-[minmax(0,7fr)_minmax(0,3fr)]" : "grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"}`}
-          >
-            <Panel className={preview ? "" : "h-[480px] lg:h-auto"}>
-              <PerpChart market={market} szDecimals={szDecimals} />
-            </Panel>
-            <Panel className={preview ? "" : "hidden lg:block lg:h-auto"}>
-              <BookPanel key={market.id} market={market} szDecimals={szDecimals} />
-            </Panel>
-          </div>
+          {preview ? (
+            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-px bg-[var(--line)]">
+              <Panel>
+                <PerpChart market={market} szDecimals={szDecimals} />
+              </Panel>
+              <Panel>
+                <BookPanel key={market.id} market={market} szDecimals={szDecimals} />
+              </Panel>
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col bg-[var(--line)] lg:flex-row">
+              <Panel className="h-[480px] lg:h-auto lg:flex-1">
+                <PerpChart market={market} szDecimals={szDecimals} />
+              </Panel>
+              <ResizableBook>
+                <BookPanel key={market.id} market={market} szDecimals={szDecimals} />
+              </ResizableBook>
+            </div>
+          )}
         </div>
         <aside
           className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[310px] lg:overflow-y-auto lg:border-l"}`}
@@ -140,6 +149,83 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
 
 function Panel({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return <section className={`min-h-0 min-w-0 overflow-hidden bg-[var(--panel)] ${className}`}>{children}</section>;
+}
+
+/* Order book with a drag handle on its left edge (desktop). Width is remembered per browser. */
+const BOOK_W = { min: 220, max: 560, def: 330, key: "ef:bookWidth" };
+function ResizableBook({ children }: { children: React.ReactNode }) {
+  const [width, setWidth] = useState(BOOK_W.def);
+  const [dragging, setDragging] = useState(false);
+
+  // restore the saved width after mount (keeps server and client markup identical)
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      try {
+        const saved = Number(window.localStorage.getItem(BOOK_W.key));
+        if (saved >= BOOK_W.min && saved <= BOOK_W.max) setWidth(saved);
+      } catch {}
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const save = (w: number) => {
+    try {
+      window.localStorage.setItem(BOOK_W.key, String(Math.round(w)));
+    } catch {}
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const startX = e.clientX, startW = width;
+    let last = startW;
+    setDragging(true);
+    const move = (ev: PointerEvent) => {
+      // book sits on the right: dragging the handle left makes it wider
+      last = Math.max(BOOK_W.min, Math.min(BOOK_W.max, startW - (ev.clientX - startX)));
+      setWidth(last);
+    };
+    const up = () => {
+      setDragging(false);
+      save(last);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize order book"
+        aria-valuemin={BOOK_W.min}
+        aria-valuemax={BOOK_W.max}
+        aria-valuenow={Math.round(width)}
+        tabIndex={0}
+        title="Drag to resize. Double-click to reset."
+        onPointerDown={onPointerDown}
+        onDoubleClick={() => (setWidth(BOOK_W.def), save(BOOK_W.def))}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          const w = Math.max(BOOK_W.min, Math.min(BOOK_W.max, width + (e.key === "ArrowLeft" ? 20 : -20)));
+          setWidth(w);
+          save(w);
+        }}
+        className={`group relative hidden w-[7px] shrink-0 cursor-col-resize items-center justify-center bg-[var(--bg)] outline-none transition-colors hover:bg-[var(--raised)] focus-visible:bg-[var(--raised)] lg:flex ${dragging ? "bg-[var(--raised)]" : ""}`}
+      >
+        <span className={`h-10 w-[3px] rounded-full transition-colors ${dragging ? "bg-[var(--paper)]" : "bg-white/15 group-hover:bg-[var(--mist)]"}`} aria-hidden />
+      </div>
+      <section className="hidden min-h-0 shrink-0 overflow-hidden bg-[var(--panel)] lg:block" style={{ width }}>
+        {children}
+      </section>
+    </>
+  );
 }
 
 function Header({ preview, hypeUsd }: { preview: boolean; hypeUsd: number | null }) {
