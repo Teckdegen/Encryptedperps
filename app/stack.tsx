@@ -16,9 +16,9 @@ const LAYERS = [
     body: "Margin, matching and liquidation run on audited OpenZeppelin-based contracts. Ownership, upgrades, the pause, and reentrancy protection are that code, and anyone can read it before they trade.",
   },
   {
-    edge: "Non-custodial",
-    title: "Non-custodial",
-    body: "You connect a wallet such as MetaMask or Rabby and sign each transaction with your own key. Your margin sits in the exchange contracts on Elysium. At no point does it sit in an account Encrypted Finance controls.",
+    edge: "Wallet",
+    title: "Wallet secured by Privy",
+    body: "You sign in with email and get your own wallet, secured by Privy. Only you can sign from it, with no seed phrase and no popups. At no point do your funds sit in an account Encrypted Finance controls.",
   },
   {
     edge: "Public APIs",

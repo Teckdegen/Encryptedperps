@@ -15,19 +15,10 @@ const statFace = Bodoni_Moda({
 
 const STOCKS = [
   "Bitcoin",
-  "Nvidia",
   "Ethereum",
-  "Tesla",
-  "Solana",
-  "Apple",
-  "Hype",
-  "Microsoft",
-  "Dogecoin",
-  "Amazon",
-  "Chainlink",
-  "Meta",
-  "Sui",
-  "Alphabet",
+  "EUR/USD",
+  "GBP/USD",
+  "USD/JPY",
   "Avalanche",
   "AMD",
   "BNB",
@@ -72,7 +63,7 @@ function XIcon() {
 
 const STATS = [
   { value: 1000, suffix: "x", unit: "", label: "Max leverage" },
-  { value: 30, suffix: "+", unit: "", label: "Crypto and stock markets" },
+  { value: 5, suffix: "", unit: "", label: "Crypto and forex markets" },
   { value: 0, suffix: "", unit: "", label: "Positions exposed" },
   { value: 20, suffix: "", unit: "ms", label: "Execution" },
 ];
@@ -153,9 +144,9 @@ const REASONS = [
     body: "Build and unwind size without broadcasting it. The book sees fills, not your position, your entry, or how much more you plan to add. Mark prices come from Chainlink, not a thin print.",
   },
   {
-    title: "Crypto and stock traders",
+    title: "Crypto and forex traders",
     logo: "",
-    body: "One margin account covers both. Move from a Bitcoin long to an Nvidia short without bridging, without a broker, and without opening a second account.",
+    body: "One balance covers both. Move from a Bitcoin long to a euro short without bridging, without a broker, and without opening a second account.",
   },
   {
     title: "Developers",
@@ -215,7 +206,7 @@ function Audience() {
 const FAQ = [
   {
     q: "What is Encrypted Finance?",
-    a: "A perpetual futures exchange on Elysium. You go long or short on crypto and stocks with up to 1000x leverage, and your positions stay private.",
+    a: "A perpetual futures exchange on Elysium. You go long or short on BTC/USD, ETH/USD, EUR/USD, GBP/USD and USD/JPY with up to 1000x leverage, and your positions stay private.",
   },
   {
     q: "What does “private” mean?",
@@ -231,7 +222,7 @@ const FAQ = [
   },
   {
     q: "Who holds my funds?",
-    a: "You do. You connect a wallet such as MetaMask or Rabby and sign with your own key. Margin sits in the exchange contracts on Elysium, not in an account Encrypted Finance controls.",
+    a: "You do. You sign in with email and get your own wallet, secured by Privy. Only you can sign from it. Encrypted Finance never holds your keys or your funds.",
   },
 ];
 
