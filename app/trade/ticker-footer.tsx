@@ -226,7 +226,7 @@ export default function TickerFooter({
               {paused ? <PlayIcon /> : <PauseIcon />}
             </button>
           ) : null}
-          <Link href="/docs" className="text-[#e8e8e8] transition-colors hover:text-white">
+          <Link href="/whitepaper" className="text-[#e8e8e8] transition-colors hover:text-white">
             Docs
           </Link>
           <a

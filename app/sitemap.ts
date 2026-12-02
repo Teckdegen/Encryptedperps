@@ -6,7 +6,6 @@ import { getSiteUrl } from "./site";
 const ROUTES = [
   "/",
   "/whitepaper",
-  "/docs",
   "/github",
   "/brand",
   "/contact",

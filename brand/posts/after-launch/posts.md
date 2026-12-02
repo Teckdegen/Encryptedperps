@@ -113,3 +113,15 @@ Graphics are in this folder. Post one per day or two.
 > Talk trades, get updates first, and reach the team directly.
 >
 > Join us: t.me/encrypted_fi
+
+## 11 · Whitepaper is live
+
+Attach: `11-whitepaper.png`
+
+Our whitepaper is live.
+
+It covers what works today: private deposits through HYDE, up to 1000x on BTC, ETH and forex, and trades executed on gTrade and LeverUp. It also covers what is private today and what is not, and where we are going.
+
+The vision is a private ZK order book on Elysium. Orders stay sealed until they fill, positions stay hidden, and every trade still settles on chain. Web2 privacy with blockchain speed and settlement.
+
+Read it here: encrypted.finance/whitepaper

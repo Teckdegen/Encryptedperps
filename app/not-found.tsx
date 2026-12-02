@@ -25,7 +25,7 @@ export default function NotFound() {
           Back home
         </Link>
         <Link
-          href="/docs"
+          href="/whitepaper"
           className="inline-flex h-11 items-center justify-center rounded-full px-5 text-[15px] text-mist transition-colors hover:text-foreground"
         >
           Read the docs
