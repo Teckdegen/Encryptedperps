@@ -4,6 +4,7 @@ import { Bodoni_Moda } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
 import Providers from "./providers";
 import RangeChart from "./range-chart";
+import { ENCRYPT_TOKEN_URL } from "./site";
 import Institution from "./stack";
 import TradeApp, { TRADE_PREVIEW_HEIGHT, TRADE_PREVIEW_WIDTH } from "./trade/trade-app";
 
@@ -287,15 +288,25 @@ function Footer() {
     <footer className="relative z-20 border-t border-[#222222]/10 bg-white px-5 py-6 text-[#222222] sm:px-8 lg:px-16">
       <div className="flex items-center justify-between gap-6">
         <p className="text-[14px]">© 2026 Encrypted Finance.</p>
-        <a
-          href="https://x.com/EncryptedFi"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="X"
-          className="transition-colors hover:text-[#8a837c]"
-        >
-          <XIcon />
-        </a>
+        <div className="flex items-center gap-5">
+          <a
+            href={ENCRYPT_TOKEN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[14px] font-medium transition-colors hover:text-[#8a837c]"
+          >
+            $ENCRYPT
+          </a>
+          <a
+            href="https://x.com/EncryptedFi"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="X"
+            className="transition-colors hover:text-[#8a837c]"
+          >
+            <XIcon />
+          </a>
+        </div>
       </div>
     </footer>
   );
@@ -593,6 +604,14 @@ export default function Landing() {
           <img src="/logo.png" alt="Encrypted Finance" className="h-9 w-9 sm:h-10 sm:w-10" />
         </a>
         <nav className="flex shrink-0 items-center gap-3.5 sm:gap-6" aria-label="Primary">
+          <a
+            href={ENCRYPT_TOKEN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[14px] font-medium text-foreground/90 transition-colors hover:text-leaf sm:text-[15px]"
+          >
+            $ENCRYPT
+          </a>
           <a
             href="https://x.com/EncryptedFi"
             target="_blank"

@@ -53,3 +53,41 @@ Graphics are in this folder. Post one per day or two.
 > No seed phrase to write down, no wallet popups.
 >
 > Deposit HYPE on Elysium and trade in one click.
+
+---
+
+## 6. Privacy — `06-privacy.png`
+
+> Trade without a trail.
+>
+> Sign in with email and you get a fresh wallet, secured by Privy, with no link to the wallets you already use. Your trades never point back to your main wallet or your name.
+>
+> Deposit HYPE and trade BTC, ETH, EUR, GBP and JPY at up to 1000x.
+>
+> encrypted.finance
+
+---
+
+## 7. The terminal — `07-terminal.png`
+
+> Your whole desk. One screen.
+>
+> Live charts and a full order book for every market. Take profit and stop loss on every order. Live PnL and estimated liquidation on every position, and a complete history of every trade you make.
+>
+> On desktop and on mobile, at up to 1000x.
+>
+> encrypted.finance
+
+---
+
+## 8. Private funding — `08-private-funding.png`
+
+> Fund in private. Trade in private.
+>
+> Private funding is live on Encrypted Finance, powered by @hydelayer, the private layer of Elysium.
+>
+> Add HYPE through HYDE's private pool and withdraw it to your Encrypted Finance balance. It lands as HYPE, ready to trade, with no link to the wallet it came from.
+>
+> Open your wallet, tap Receive, choose Private.
+>
+> encrypted.finance
