@@ -32,7 +32,7 @@ export default function OrderForm({
   initialSide?: Side;
 }) {
   const { authenticated: isConnected, login, address, walletFor } = useAuth();
-  const { balances, positions, refresh } = useAccount();
+  const { balances, positions, refresh, addPending } = useAccount();
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<Kind>("market");
   const [levPick, setLev] = useState(100);
@@ -118,6 +118,7 @@ export default function OrderForm({
         (stage) => setFlow({ stage, error: null }),
       );
       setFlow({ stage: "done", error: null });
+      addPending({ marketId: market.id, isLong: side === "long", margin, leverage: lev });
       setAmount("");
       refresh();
       window.setTimeout(refresh, 6000);

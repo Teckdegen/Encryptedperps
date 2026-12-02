@@ -21,7 +21,7 @@ const csp = [
     "https://*.reown.com https://*.web3modal.org",
     "https://api.hyperliquid.xyz wss://api.hyperliquid.xyz",
     "https://rpc.monad.xyz https://arb1.arbitrum.io https://rpc.elysium.kinetiq.xyz https://rpc.mainnet.chain.robinhood.com",
-    "https://api.relay.link https://backend-arbitrum.gains.trade https://backend-pricing.eu.gains.trade https://service.leverup.xyz https://rpc1.monad.xyz",
+    "https://api.relay.link https://backend-arbitrum.gains.trade https://backend-global.gains.trade https://backend-pricing.eu.gains.trade https://service.leverup.xyz https://rpc1.monad.xyz",
     dev ? "ws://localhost:* http://localhost:*" : "",
   ]
     .filter(Boolean)

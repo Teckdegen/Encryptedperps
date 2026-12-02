@@ -23,6 +23,7 @@ import { fetchVenueTerms, type VenueTerms } from "../../../lib/venues";
 import { AccountProvider, useAccount } from "./account";
 import OrderForm from "./order-form";
 import Positions from "./positions";
+import History from "./history";
 import { WalletModal } from "./wallet";
 import { themeVars } from "./theme";
 
@@ -133,10 +134,10 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
       {preview ? null : (
         <>
           <section className="hidden h-[230px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:block">
-            <BottomTabs mids={mids} />
+            <BottomTabs mids={mids} terms={allTerms} />
           </section>
           <section className="h-[620px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:hidden">
-            <BottomTabs mobile market={market} szDecimals={szDecimals} mids={mids} />
+            <BottomTabs mobile market={market} szDecimals={szDecimals} mids={mids} terms={allTerms} />
           </section>
           <Ticker ctxs={ctxs} mids={mids} current={market.id} onPick={pick} />
           <MobileTrade market={market} ctx={ctx} terms={terms} hypeUsd={mids.HYPE ?? null} />
@@ -423,14 +424,27 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "lo
   );
 }
 
-const TABS = ["Positions"] as const;
+const TABS = ["Positions", "History"] as const;
 const BOOK_TABS = ["Order Book", "Recent Trades"] as const;
 type BottomTab = (typeof TABS)[number] | (typeof BOOK_TABS)[number];
 
-function BottomTabs({ mobile = false, market, szDecimals = 4, mids }: { mobile?: boolean; market?: PerpMarket; szDecimals?: number; mids: Record<string, number> }) {
+function BottomTabs({
+  mobile = false,
+  market,
+  szDecimals = 4,
+  mids,
+  terms,
+}: {
+  mobile?: boolean;
+  market?: PerpMarket;
+  szDecimals?: number;
+  mids: Record<string, number>;
+  terms: Record<string, VenueTerms>;
+}) {
   const tabs: readonly BottomTab[] = mobile ? [...TABS, ...BOOK_TABS] : TABS;
   const [tab, setTab] = useState<BottomTab>("Positions");
-  const { positions } = useAccount();
+  const { positions, pending } = useAccount();
+  const open = positions.length + pending.length;
   const bookView = tab === "Order Book" ? "book" : tab === "Recent Trades" ? "trades" : null;
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -443,7 +457,7 @@ function BottomTabs({ mobile = false, market, szDecimals = 4, mids }: { mobile?:
             className={`relative h-full shrink-0 px-2.5 transition-colors ${tab === t ? "text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
           >
             {t}
-            {t === "Positions" && positions.length ? <span className="ml-1 text-[var(--dim)]">({positions.length})</span> : null}
+            {t === "Positions" && open ? <span className="ml-1 text-[var(--dim)]">({open})</span> : null}
             {tab === t ? <span className="absolute inset-x-2 bottom-0 h-px bg-[var(--stone)]" /> : null}
           </button>
         ))}
@@ -454,7 +468,7 @@ function BottomTabs({ mobile = false, market, szDecimals = 4, mids }: { mobile?:
         </div>
       ) : (
       <div className="min-h-0 flex-1 overflow-auto">
-        <Positions mids={mids} />
+        {tab === "History" ? <History /> : <Positions mids={mids} terms={terms} />}
       </div>
       )}
     </div>

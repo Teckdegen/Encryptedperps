@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAuth } from "../../../lib/auth";
 import { closePosition } from "../../../lib/exec/flow";
 import { PERP_MARKETS, coinIcon, fmtPx, type PerpMarket } from "../../../lib/hl";
+import { liqThresholdP, type VenueTerms } from "../../../lib/venues";
 import { useAccount, type Position } from "./account";
 
 const fmt$ = (v: number) => `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -14,15 +15,24 @@ function marketFor(p: Position): PerpMarket | undefined {
     : PERP_MARKETS.find((m) => m.venue === "gtrade" && m.venueRef === p.pairIndex);
 }
 
+/** Estimated liquidation price: where the loss reaches the venue's liquidation share of margin (fees ignored). */
+function liqPrice(entry: number, lev: number, isLong: boolean, t: VenueTerms | undefined) {
+  if (!t || !entry || !lev) return undefined;
+  const lossP = liqThresholdP(t, lev) / 100;
+  return entry * (1 + (isLong ? -1 : 1) * (lossP / lev));
+}
+
+const COLS = "grid-cols-[1.3fr_0.7fr_1fr_0.9fr_1fr_1fr_1fr_1.1fr_1.1fr_0.8fr]";
+
 /** Open positions on both venues, valued at Hyperliquid's mark (an estimate: each venue settles at its own oracle). */
-export default function Positions({ mids }: { mids: Record<string, number> }) {
+export default function Positions({ mids, terms }: { mids: Record<string, number>; terms: Record<string, VenueTerms> }) {
   const { authenticated, address, walletFor } = useAuth();
-  const { positions, refresh } = useAccount();
+  const { positions, pending, refresh } = useAccount();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!authenticated) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">Log in to see your positions.</p>;
-  if (positions.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">No open positions.</p>;
+  if (positions.length === 0 && pending.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">No open positions.</p>;
 
   // closing returns the proceeds to the Elysium balance (as HYPE)
   const close = async (p: Position) => {
@@ -44,17 +54,38 @@ export default function Positions({ mids }: { mids: Record<string, number> }) {
   };
 
   return (
-    <div className="min-w-[760px]">
-      <div className="grid grid-cols-[1.3fr_0.8fr_1fr_1fr_1fr_1fr_1.1fr_0.9fr] px-4 py-2 text-[11px] text-[var(--dim)]">
+    <div className="min-w-[940px]">
+      <div className={`grid ${COLS} px-4 py-2 text-[11px] text-[var(--dim)]`}>
         <span>Market</span>
         <span>Side</span>
         <span>Size</span>
         <span>Margin</span>
         <span>Entry</span>
         <span>Mark</span>
+        <span>Liq. (est.)</span>
+        <span>TP / SL</span>
         <span>PnL (est.)</span>
         <span />
       </div>
+      {pending.map((o) => {
+        const m = PERP_MARKETS.find((x) => x.id === o.marketId);
+        return (
+          <div key={o.key} className={`grid ${COLS} items-center border-t border-[var(--line)] px-4 py-2.5 text-[12.5px] tabular-nums text-[var(--mist)]`}>
+            <span className="flex items-center gap-2 text-[var(--paper)]">
+              {m ? <img src={coinIcon(m.coin)} alt="" aria-hidden className="h-4 w-4 rounded-full" /> : null}
+              {m?.label}
+              <span className="text-[11px] text-[var(--dim)]">{Math.round(o.leverage)}x</span>
+            </span>
+            <span className={o.isLong ? "text-[var(--long)]" : "text-[var(--short)]"}>{o.isLong ? "Long" : "Short"}</span>
+            <span>{fmt$(o.margin * o.leverage)}</span>
+            <span>{fmt$(o.margin)}</span>
+            <span className="col-span-6 flex items-center gap-2">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--stone)]" />
+              Filling…
+            </span>
+          </div>
+        );
+      })}
       {positions.map((p) => {
         const m = marketFor(p);
         const mark = m ? mids[m.coin] : undefined;
@@ -63,8 +94,9 @@ export default function Positions({ mids }: { mids: Record<string, number> }) {
         const move = mark && p.entry ? (mark - p.entry) / p.entry : 0;
         const pnl = notional * move * (p.isLong ? 1 : -1);
         const key = `${p.venue}:${p.id}`;
+        const liq = liqPrice(p.entry, lev, p.isLong, m ? terms[m.id] : undefined);
         return (
-          <div key={key} className="grid grid-cols-[1.3fr_0.8fr_1fr_1fr_1fr_1fr_1.1fr_0.9fr] items-center border-t border-[var(--line)] px-4 py-2.5 text-[12.5px] tabular-nums">
+          <div key={key} className={`grid ${COLS} items-center border-t border-[var(--line)] px-4 py-2.5 text-[12.5px] tabular-nums`}>
             <span className="flex items-center gap-2">
               {m ? <img src={coinIcon(m.coin)} alt="" aria-hidden className="h-4 w-4 rounded-full" /> : null}
               {m?.label ?? (p.venue === "leverup" ? p.pair : `#${p.pairIndex}`)}
@@ -75,6 +107,10 @@ export default function Positions({ mids }: { mids: Record<string, number> }) {
             <span>{fmt$(p.margin)}</span>
             <span>{fmtPx(p.entry, 0)}</span>
             <span>{fmtPx(mark, 0)}</span>
+            <span className="text-[var(--stone)]">{fmtPx(liq, 0)}</span>
+            <span className="text-[var(--mist)]">
+              {p.takeProfit > 0 ? fmtPx(p.takeProfit, 0) : "—"} / {p.stopLoss > 0 ? fmtPx(p.stopLoss, 0) : "—"}
+            </span>
             <span className={pnl >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}>
               {mark ? `${fmt$(pnl)} (${p.margin ? ((pnl / p.margin) * 100).toFixed(1) : "0"}%)` : "—"}
             </span>
