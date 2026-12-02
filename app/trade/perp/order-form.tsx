@@ -40,7 +40,7 @@ export default function OrderForm({
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
   const [inUsd, setInUsd] = useState(true);
-  const [pay, setPay] = useState<Pay>("HYPE");
+  const pay: Pay = "HYPE"; // deposits are HYPE on Elysium only
   const [tpsl, setTpsl] = useState(false);
   const [tp, setTp] = useState("");
   const [sl, setSl] = useState("");
@@ -69,8 +69,7 @@ export default function OrderForm({
   const belowMin = terms?.minPositionUsd != null && notional > 0 && notional < terms.minPositionUsd;
 
   const hype = balances?.elysium.gas ?? 0;
-  const usdc = balances?.elysium.usdc ?? 0;
-  const spendableUsd = pay === "HYPE" ? Math.max(0, hype - 0.003) * (hypeUsd ?? 0) : usdc;
+  const spendableUsd = Math.max(0, hype - 0.003) * (hypeUsd ?? 0);
   const marginUsed = positions.reduce((t, p) => t + p.margin, 0);
 
   // live quote: what this order takes from the Elysium balance
@@ -132,7 +131,7 @@ export default function OrderForm({
   const payLabel = live?.q
     ? live.q.payAmount === 0
       ? "Uses collateral already in your account"
-      : `${live.q.payAmount.toLocaleString("en-US", { maximumFractionDigits: pay === "HYPE" ? 4 : 2 })} ${pay} (${fmtUsd(live.q.payUsd)})`
+      : `${live.q.payAmount.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${pay} (${fmtUsd(live.q.payUsd)})`
     : live?.err ?? null;
   const cantAfford = Boolean(live?.q && live.q.payAmount > 0 && live.q.payUsd > spendableUsd + 0.01);
 
@@ -230,30 +229,14 @@ export default function OrderForm({
         </div>
 
         <div className="rounded-lg border border-[var(--line)] p-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] text-[var(--mist)]">Pay with</span>
-            <div className="flex gap-1 rounded-md bg-[var(--raised)]/60 p-0.5">
-              {(["HYPE", "USDC"] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPay(p)}
-                  className={`flex items-center gap-1.5 rounded px-2 py-1 text-[12px] font-medium ${pay === p ? "bg-[var(--panel)] text-[var(--paper)]" : "text-[var(--mist)]"}`}
-                >
-                  <img src={p === "HYPE" ? "https://app.hyperliquid.xyz/coins/HYPE.svg" : "https://app.hyperliquid.xyz/coins/USDC.svg"} alt="" aria-hidden className="h-3.5 w-3.5 rounded-full" />
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3 text-[12.5px]">
+          <div className="flex items-center justify-between gap-3 text-[12.5px]">
             <span className="shrink-0 text-[var(--mist)]">You pay</span>
             <span className="truncate text-right tabular-nums text-[var(--paper)]">{margin > 0 && isConnected ? payLabel ?? "…" : "—"}</span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[12px]">
             <span className="text-[var(--dim)]">Balance</span>
             <span className="tabular-nums text-[var(--dim)]">
-              {isConnected && balances ? (pay === "HYPE" ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })} HYPE` : `${usdc.toFixed(2)} USDC`) : "—"}
+              {isConnected && balances ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })} HYPE` : "—"}
             </span>
           </div>
         </div>
@@ -333,7 +316,6 @@ export default function OrderForm({
       <div className="space-y-2 border-t border-[var(--line)] p-3">
         <p className="text-[14px] font-medium text-[var(--paper)]">Account</p>
         <Line label="HYPE" value={isConnected && balances ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })}${hypeUsd ? ` (${fmtUsd(hype * hypeUsd)})` : ""}` : "—"} />
-        <Line label="USDC" value={isConnected && balances ? fmtUsd(usdc) : "—"} />
         <Line label="Margin in positions" value={isConnected ? fmtUsd(marginUsed) : "—"} />
         <p className="pt-1 text-[12px] leading-[1.5] text-[var(--dim)]">Chart and prices from Hyperliquid. Orders fill at the oracle price within 1% slippage.</p>
       </div>

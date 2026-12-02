@@ -146,7 +146,7 @@ function Header({ preview, hypeUsd }: { preview: boolean; hypeUsd: number | null
   const { authenticated, address, login } = useAuth();
   const { balances } = useAccount();
   const [walletOpen, setWalletOpen] = useState(false);
-  const total = balances ? balances.elysium.usdc + (hypeUsd ? balances.elysium.gas * hypeUsd : 0) : null;
+  const total = balances && hypeUsd ? balances.elysium.gas * hypeUsd : balances ? 0 : null;
   return (
     <header className="flex h-14 shrink-0 items-center gap-6 border-b border-[var(--line)] px-4">
       <Link href="/" aria-label="Encrypted Finance home" className="shrink-0">

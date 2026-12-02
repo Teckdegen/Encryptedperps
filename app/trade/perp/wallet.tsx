@@ -55,7 +55,7 @@ export function Modal({ title, onClose, onBack, children }: { title?: string; on
   );
 }
 
-type Asset = "HYPE" | "USDC";
+type Asset = "HYPE";
 
 /** Elysium wallet: balance, Send, Receive. Everything the user holds lives on Elysium. */
 export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd: number | null }) {
@@ -65,14 +65,13 @@ export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd
   if (!address) return null;
 
   const hype = balances?.elysium.gas ?? 0;
-  const usdc = balances?.elysium.usdc ?? 0;
-  const total = usdc + (hypeUsd ? hype * hypeUsd : 0);
+  const total = hypeUsd ? hype * hypeUsd : 0;
 
   if (view === "receive") return <ReceiveView address={address} onBack={() => setView("home")} onClose={onClose} />;
   if (view === "send")
     return (
       <SendView
-        balances={{ HYPE: hype, USDC: usdc }}
+        balances={{ HYPE: hype }}
         hypeUsd={hypeUsd}
         onBack={() => setView("home")}
         onClose={onClose}
@@ -112,7 +111,6 @@ export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd
 
       <div className="mt-6 space-y-1">
         <AssetRow symbol="HYPE" name="Hyperliquid" amount={hype} usd={hypeUsd ? hype * hypeUsd : null} icon="https://app.hyperliquid.xyz/coins/HYPE.svg" />
-        <AssetRow symbol="USDC" name="USD Coin" amount={usdc} usd={usdc} icon="https://app.hyperliquid.xyz/coins/USDC.svg" />
       </div>
 
       <button type="button" onClick={() => (logout(), onClose())} className="mt-6 w-full text-center text-[13px] text-[var(--mist)] hover:text-[var(--paper)]">
@@ -142,7 +140,7 @@ function AssetRow({ symbol, name, amount, usd, icon }: { symbol: string; name: s
         <p className="text-[12px] text-[var(--mist)]">{name}</p>
       </div>
       <div className="text-right tabular-nums">
-        <p className="text-[14.5px]">{amount.toLocaleString("en-US", { maximumFractionDigits: symbol === "USDC" ? 2 : 4 })}</p>
+        <p className="text-[14.5px]">{amount.toLocaleString("en-US", { maximumFractionDigits: 4 })}</p>
         <p className="text-[12px] text-[var(--mist)]">{usd == null ? "—" : fmt$(usd)}</p>
       </div>
     </div>
@@ -158,7 +156,7 @@ function ReceiveView({ address, onBack, onClose }: { address: string; onBack: ()
   return (
     <Modal title="Receive" onBack={onBack} onClose={onClose}>
       <p className="mt-5 text-[22px] font-medium">Elysium address</p>
-      <p className="mt-1 text-[13px] text-[var(--mist)]">Send HYPE or USDC on the Elysium network only.</p>
+      <p className="mt-1 text-[13px] text-[var(--mist)]">Send HYPE on the Elysium network only. Other tokens or networks are not supported.</p>
       <div className="relative mx-auto mt-5 w-full max-w-[280px]">
         {qr ? <img src={qr} alt="QR code of your Elysium address" className="w-full rounded-2xl" /> : <div className="aspect-square w-full rounded-2xl bg-[#1d1d1d]" />}
         <span className="absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#141414] bg-[#222]">
@@ -196,14 +194,14 @@ function SendView({
   onSent: () => void;
   send: (asset: Asset, to: string, amount: number) => Promise<{ hash: string }>;
 }) {
-  const [asset, setAsset] = useState<Asset>("HYPE");
+  const asset: Asset = "HYPE";
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
   const [state, setState] = useState<{ busy: boolean; msg: string; error: boolean }>({ busy: false, msg: "", error: false });
   const n = Number(amount) || 0;
-  const price = asset === "HYPE" ? hypeUsd ?? 0 : 1;
+  const price = hypeUsd ?? 0;
   const validTo = /^0x[0-9a-fA-F]{40}$/.test(to.trim());
-  const tooMuch = n > balances[asset] - (asset === "HYPE" ? 0.003 : 0);
+  const tooMuch = n > balances.HYPE - 0.003; // keep a little HYPE for gas
   const label = !n ? "Enter an amount" : tooMuch ? `Not enough ${asset}` : !validTo ? "Enter an address" : state.busy ? "Sending…" : `Send ${asset}`;
 
   const go = async () => {
@@ -236,20 +234,13 @@ function SendView({
           <p className="text-[13px] text-[var(--dim)]">{asset}</p>
         </div>
         <div className="flex gap-2 border-t border-white/10 pt-4">
-          {(["HYPE", "USDC"] as const).map((a) => (
-            <button
-              key={a}
-              type="button"
-              onClick={() => setAsset(a)}
-              className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left ${asset === a ? "bg-[#262626]" : "hover:bg-white/5"}`}
-            >
-              <img src={a === "HYPE" ? "https://app.hyperliquid.xyz/coins/HYPE.svg" : "https://app.hyperliquid.xyz/coins/USDC.svg"} alt="" aria-hidden className="h-7 w-7 rounded-full" />
-              <span>
-                <span className="block text-[14px] font-medium">{a}</span>
-                <span className="block text-[11.5px] text-[var(--mist)]">Balance: {balances[a].toLocaleString("en-US", { maximumFractionDigits: 4 })}</span>
-              </span>
-            </button>
-          ))}
+          <div className="flex flex-1 items-center gap-2 rounded-xl bg-[#262626] px-3 py-2.5">
+            <img src="https://app.hyperliquid.xyz/coins/HYPE.svg" alt="" aria-hidden className="h-7 w-7 rounded-full" />
+            <span>
+              <span className="block text-[14px] font-medium">HYPE</span>
+              <span className="block text-[11.5px] text-[var(--mist)]">Balance: {balances.HYPE.toLocaleString("en-US", { maximumFractionDigits: 4 })}</span>
+            </span>
+          </div>
         </div>
       </div>
       <input
