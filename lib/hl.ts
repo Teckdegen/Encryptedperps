@@ -148,6 +148,12 @@ export async function fetchCandles(coin: string, interval: Interval, signal?: Ab
   return raw.map(toCandle);
 }
 
+/** Candles between two times (Hyperliquid returns at most 5000 per call). */
+export async function fetchCandlesRange(coin: string, interval: Interval, startTime: number, endTime: number, signal?: AbortSignal) {
+  const raw = await info<RawCandle[]>({ type: "candleSnapshot", req: { coin, interval, startTime, endTime } }, signal);
+  return raw.map(toCandle);
+}
+
 type RawLevel = { px: string; sz: string; n: number };
 const toBook = (levels: [RawLevel[], RawLevel[]], time: number): Book => ({
   bids: levels[0].map((l) => ({ px: Number(l.px), sz: Number(l.sz), n: l.n })),

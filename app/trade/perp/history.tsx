@@ -5,12 +5,14 @@ import { useAuth } from "../../../lib/auth";
 import { fetchHistory, type HistoryRow } from "../../../lib/exec/history";
 import { coinIcon, findPerp, fmtPx } from "../../../lib/hl";
 import { useAccount } from "./account";
+import type { ShareTrade } from "./pnl-card";
+import SharePnl from "./share-pnl";
 
 const fmt$ = (v: number) => `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtTime = (ms: number) =>
   new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
-const COLS = "grid-cols-[1.1fr_1.2fr_0.7fr_1fr_1fr_1fr_1fr_1fr]";
+const COLS = "grid-cols-[1.1fr_1.2fr_0.7fr_1fr_1fr_1fr_1fr_1fr_0.7fr]";
 
 /** The wallet's fills on the listed markets, newest first. Reloads when positions change. */
 export default function History() {
@@ -18,6 +20,7 @@ export default function History() {
   const { positions } = useAccount();
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [share, setShare] = useState<ShareTrade | null>(null);
   const openCount = positions.length;
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export default function History() {
   if (rows.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">No trades yet.</p>;
 
   return (
-    <div className="min-w-[760px]">
+    <div className="min-w-[840px]">
       <div className={`grid ${COLS} px-4 py-2 text-[11px] text-[var(--dim)]`}>
         <span>Time</span>
         <span>Market</span>
@@ -50,8 +53,9 @@ export default function History() {
         <span>Size</span>
         <span>Margin</span>
         <span>PnL</span>
+        <span />
       </div>
-      {rows.map((r) => {
+      {rows.map((r, i) => {
         const m = findPerp(r.marketId);
         return (
           <div key={r.key} className={`grid ${COLS} items-center border-t border-[var(--line)] px-4 py-2 text-[12.5px] tabular-nums`}>
@@ -68,9 +72,32 @@ export default function History() {
             <span className={r.pnl == null ? "text-[var(--dim)]" : r.pnl >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}>
               {r.pnl == null ? "—" : fmt$(r.pnl)}
             </span>
+            <span className="text-right">
+              {r.pnl != null && r.margin > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setShare(toShare(rows, i))}
+                  className="rounded-md border border-[var(--line)] px-2.5 py-1 text-[12px] hover:border-[var(--mist)]"
+                >
+                  Share
+                </button>
+              ) : null}
+            </span>
           </div>
         );
       })}
+      {share ? <SharePnl trade={share} onClose={() => setShare(null)} /> : null}
     </div>
   );
+}
+
+/** A closed trade as a card: entry and open time from the latest earlier open on the same market and side. */
+function toShare(rows: HistoryRow[], i: number): ShareTrade {
+  const r = rows[i];
+  const open = rows.slice(i + 1).find((o) => o.action === "Open" && o.marketId === r.marketId && o.isLong === r.isLong);
+  const leverage = r.margin ? r.notional / r.margin : 0;
+  // without a matching open, back the entry out of the realised PnL
+  const move = r.notional ? (r.pnl ?? 0) / r.notional : 0;
+  const entry = open?.price ?? r.price / (1 + (r.isLong ? move : -move));
+  return { marketId: r.marketId, isLong: r.isLong, leverage, entry, exit: r.price, pnl: r.pnl ?? 0, margin: r.margin, openedAt: open?.time, closedAt: r.time, outcome: r.action };
 }

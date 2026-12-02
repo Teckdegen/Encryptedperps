@@ -4,8 +4,11 @@ import { useState } from "react";
 import { useAuth } from "../../../lib/auth";
 import { closePosition } from "../../../lib/exec/flow";
 import { PERP_MARKETS, coinIcon, fmtPx, type PerpMarket } from "../../../lib/hl";
+import { fetchHistory } from "../../../lib/exec/history";
 import { liqThresholdP, type VenueTerms } from "../../../lib/venues";
 import { useAccount, type Position } from "./account";
+import type { ShareTrade } from "./pnl-card";
+import SharePnl from "./share-pnl";
 
 const fmt$ = (v: number) => `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -22,7 +25,7 @@ function liqPrice(entry: number, lev: number, isLong: boolean, t: VenueTerms | u
   return entry * (1 + (isLong ? -1 : 1) * (lossP / lev));
 }
 
-const COLS = "grid-cols-[1.3fr_0.7fr_1fr_0.9fr_1fr_1fr_1fr_1.1fr_1.1fr_0.8fr]";
+const COLS = "grid-cols-[1.3fr_0.7fr_1fr_0.9fr_1fr_1fr_1fr_1.1fr_1.1fr_1.3fr]";
 
 /** Open positions on both venues, valued at Hyperliquid's mark (an estimate: each venue settles at its own oracle). */
 export default function Positions({ mids, terms }: { mids: Record<string, number>; terms: Record<string, VenueTerms> }) {
@@ -30,6 +33,7 @@ export default function Positions({ mids, terms }: { mids: Record<string, number
   const { positions, pending, refresh } = useAccount();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [share, setShare] = useState<{ trade: ShareTrade; prepare: () => Promise<Partial<ShareTrade>> } | null>(null);
 
   if (!authenticated) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">Log in to see your positions.</p>;
   if (positions.length === 0 && pending.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--mist)]">No open positions.</p>;
@@ -54,7 +58,7 @@ export default function Positions({ mids, terms }: { mids: Record<string, number
   };
 
   return (
-    <div className="min-w-[940px]">
+    <div className="min-w-[1000px]">
       <div className={`grid ${COLS} px-4 py-2 text-[11px] text-[var(--dim)]`}>
         <span>Market</span>
         <span>Side</span>
@@ -114,7 +118,26 @@ export default function Positions({ mids, terms }: { mids: Record<string, number
             <span className={pnl >= 0 ? "text-[var(--long)]" : "text-[var(--short)]"}>
               {mark ? `${fmt$(pnl)} (${p.margin ? ((pnl / p.margin) * 100).toFixed(1) : "0"}%)` : "—"}
             </span>
-            <span className="text-right">
+            <span className="flex justify-end gap-1.5">
+              <button
+                type="button"
+                disabled={!mark || !m}
+                onClick={() => {
+                  if (!m || !mark || !address) return;
+                  const trade: ShareTrade = { marketId: m.id, isLong: p.isLong, leverage: lev, entry: p.entry, exit: mark, pnl, margin: p.margin };
+                  // the open time comes from trade history: the latest open on this market and side near this entry
+                  const prepare = async () => {
+                    const rows = await fetchHistory(address);
+                    const opens = rows.filter((r) => r.action === "Open" && r.marketId === m.id && r.isLong === p.isLong);
+                    const near = opens.find((r) => p.entry && Math.abs(r.price - p.entry) / p.entry < 0.005) ?? opens[0];
+                    return near ? { openedAt: near.time } : {};
+                  };
+                  setShare({ trade, prepare });
+                }}
+                className="rounded-md border border-[var(--line)] px-2.5 py-1 text-[12px] hover:border-[var(--mist)] disabled:opacity-50"
+              >
+                Share
+              </button>
               <button
                 type="button"
                 disabled={busy === key}
@@ -128,6 +151,7 @@ export default function Positions({ mids, terms }: { mids: Record<string, number
         );
       })}
       {error ? <p className="px-4 py-2 text-[12px] text-[var(--short)]">{error}</p> : null}
+      {share ? <SharePnl trade={share.trade} prepare={share.prepare} onClose={() => setShare(null)} /> : null}
     </div>
   );
 }
