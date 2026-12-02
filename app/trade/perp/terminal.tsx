@@ -125,7 +125,7 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
           )}
         </div>
         <aside
-          className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[310px] lg:overflow-y-auto lg:border-l"}`}
+          className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[248px] lg:overflow-y-auto lg:border-l"}`}
         >
           <OrderForm key={market.id} market={market} ctx={ctx} terms={terms} hypeUsd={mids.HYPE ?? null} preview={preview} />
         </aside>
