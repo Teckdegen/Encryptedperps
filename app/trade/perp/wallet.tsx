@@ -147,34 +147,97 @@ function AssetRow({ symbol, name, amount, usd, icon }: { symbol: string; name: s
   );
 }
 
+const HYDE_URL = "https://hydelayer.xyz";
+
 function ReceiveView({ address, onBack, onClose }: { address: string; onBack: () => void; onClose: () => void }) {
+  const [mode, setMode] = useState<"direct" | "private">("direct");
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     void QRCode.toDataURL(address, { margin: 1, width: 560, color: { dark: "#f5f2ee", light: "#141414" }, errorCorrectionLevel: "M" }).then(setQr);
   }, [address]);
+  const copy = () => {
+    void navigator.clipboard.writeText(address);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
+  const addressButton = (
+    <button
+      type="button"
+      onClick={copy}
+      className="mt-5 w-full rounded-2xl border border-white/10 px-4 py-4 text-center font-mono text-[15px] leading-[1.5] break-all hover:border-white/25"
+    >
+      {address}
+      <span className="mt-1 block font-sans text-[12px] text-[var(--mist)]">{copied ? "Copied" : "Tap to copy"}</span>
+    </button>
+  );
   return (
     <Modal title="Receive" onBack={onBack} onClose={onClose}>
-      <p className="mt-5 text-[22px] font-medium">Elysium address</p>
-      <p className="mt-1 text-[13px] text-[var(--mist)]">Send HYPE on the Elysium network only. Other tokens or networks are not supported.</p>
-      <div className="relative mx-auto mt-5 w-full max-w-[280px]">
-        {qr ? <img src={qr} alt="QR code of your Elysium address" className="w-full rounded-2xl" /> : <div className="aspect-square w-full rounded-2xl bg-[#1d1d1d]" />}
-        <span className="absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#141414] bg-[#222]">
-          <img src="/logo.png" alt="" aria-hidden className="h-7 w-7" />
-        </span>
+      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-[#1d1d1d] p-1 text-[13.5px]" role="tablist" aria-label="Deposit method">
+        {(["direct", "private"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`h-9 rounded-lg transition-colors ${mode === m ? "bg-[#2c2c2c] text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
+          >
+            {m === "direct" ? "Direct" : "Private"}
+          </button>
+        ))}
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          void navigator.clipboard.writeText(address);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
-        }}
-        className="mt-5 w-full rounded-2xl border border-white/10 px-4 py-4 text-center font-mono text-[15px] leading-[1.5] break-all hover:border-white/25"
-      >
-        {address}
-        <span className="mt-1 block font-sans text-[12px] text-[var(--mist)]">{copied ? "Copied" : "Tap to copy"}</span>
-      </button>
+
+      {mode === "direct" ? (
+        <>
+          <p className="mt-5 text-[22px] font-medium">Elysium address</p>
+          <p className="mt-1 text-[13px] text-[var(--mist)]">Send HYPE on the Elysium network only. Other tokens or networks are not supported.</p>
+          <div className="relative mx-auto mt-5 w-full max-w-[280px]">
+            {qr ? <img src={qr} alt="QR code of your Elysium address" className="w-full rounded-2xl" /> : <div className="aspect-square w-full rounded-2xl bg-[#1d1d1d]" />}
+            <span className="absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#141414] bg-[#222]">
+              <img src="/logo.png" alt="" aria-hidden className="h-7 w-7" />
+            </span>
+          </div>
+          {addressButton}
+        </>
+      ) : (
+        <>
+          <p className="mt-5 text-[22px] font-medium">Fund privately</p>
+          <p className="mt-1 text-[13px] leading-[1.5] text-[var(--mist)]">
+            Powered by HYDE, the private layer of Elysium. Your HYPE passes through HYDE&apos;s private pool, so nothing on-chain links this
+            balance to the wallet you funded it from.
+          </p>
+          <ol className="mt-5 space-y-4 text-[13.5px] leading-[1.5]">
+            <li className="flex gap-3">
+              <span className="font-mono text-[var(--mist)]">01</span>
+              <span>
+                Open HYDE and add HYPE from your main wallet. Deposits come in fixed sizes: 1, 10, 100 or 1,000 HYPE.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="font-mono text-[var(--mist)]">02</span>
+              <span>Once it shows as ready in your private balance, withdraw HYPE to your Encrypted Finance address below.</span>
+            </li>
+            <li className="flex gap-3">
+              <span className="font-mono text-[var(--mist)]">03</span>
+              <span>It lands here as HYPE, ready to trade. HYDE charges 0.3% on withdrawals.</span>
+            </li>
+          </ol>
+          {addressButton}
+          <a
+            href={HYDE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-2xl bg-[var(--paper)] text-[14.5px] font-semibold text-[#161616] transition-[filter] hover:brightness-95"
+          >
+            Open HYDE
+          </a>
+          <p className="mt-3 text-[11.5px] leading-[1.5] text-[var(--dim)]">
+            HYDE is a separate service. Your HYDE balance is tied to the wallet you sign in with there, so keep access to it. For the best privacy,
+            wait a while between depositing and withdrawing, and avoid unusual amounts.
+          </p>
+        </>
+      )}
     </Modal>
   );
 }
