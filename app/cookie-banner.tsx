@@ -31,7 +31,7 @@ export default function CookieBanner() {
   if (!visible || pathname.startsWith("/trade")) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[60] px-4 pb-4 sm:px-6 sm:pb-6 lg:px-8">
+    <div className="fixed inset-x-0 bottom-0 z-[60] px-4 print:hidden pb-4 sm:px-6 sm:pb-6 lg:px-8">
       <div className="mx-auto flex max-w-[72rem] flex-col gap-4 rounded-2xl border border-[#222222]/12 bg-white p-4 text-[#222222] shadow-[0_-8px_40px_rgba(34,34,34,0.12)] sm:flex-row sm:items-end sm:gap-6 sm:p-5">
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium tracking-[-0.02em] sm:text-[16px]">Cookies</p>
