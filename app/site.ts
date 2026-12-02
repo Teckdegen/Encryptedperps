@@ -9,11 +9,7 @@ export const MON_BUY_URL = `https://ponsfamily.com/launchpad/${MON_TOKEN_ADDRESS
 
 export const SITE_URL = "https://encrypted.finance";
 
-/** Absolute base for metadata (OG/Twitter image URLs). Production always resolves to encrypted.finance. */
+/** Absolute base for metadata (OG/Twitter image URLs). Hard-coded: the site lives at encrypted.finance. */
 export function getSiteUrl() {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (explicit) return explicit;
-  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
-  if (process.env.NODE_ENV === "development") return "http://localhost:3000";
   return SITE_URL;
 }
