@@ -149,9 +149,9 @@ const REASONS = [
     body: "One balance covers both. Move from a Bitcoin long to a euro short without bridging, without a broker, and without opening a second account.",
   },
   {
-    title: "Developers",
+    title: "Web2 prop firms and traders",
     logo: "",
-    body: "Integrate through the public APIs, or call the contracts on Elysium directly, to automate orders. Every client gets the same private order flow, whether it is the terminal, a bot, or your own front end.",
+    body: "Built for prop firms and traders coming from Web2. You get blockchain speed and on-chain settlement, with the privacy you expect from a Web2 desk. Your trades are not broadcast to the market.",
   },
 ];
 
@@ -245,7 +245,7 @@ function About() {
         <div className="max-w-[34rem] space-y-6 text-[16px] leading-[1.55] text-[#333130] sm:text-[17px]">
           <p>On most on-chain perp venues, every wallet’s size and liquidation price is public. That turns a leveraged position into a target.</p>
           <p>Encrypted Finance keeps that off the book. Matching and settlement still run on-chain on Elysium, without handing the rest of the market your playbook.</p>
-          <p>A trader, a firm, and a developer’s system use the same private book. There is not a separate, quieter venue for the desk.</p>
+          <p>A solo trader and a prop desk use the same private book. There is not a separate, quieter venue for the desk.</p>
         </div>
       </div>
     </section>

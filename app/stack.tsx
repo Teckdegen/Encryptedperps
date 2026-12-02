@@ -21,16 +21,6 @@ const LAYERS = [
     body: "You sign in with email and get your own wallet, secured by Privy. Only you can sign from it, with no seed phrase and no popups. At no point do your funds sit in an account Encrypted Finance controls.",
   },
   {
-    edge: "Public APIs",
-    title: "Public APIs",
-    body: "Encrypted Finance exposes API endpoints on the same infrastructure as the terminal. An application reads live prices, opens and closes positions up to 1000x, and manages margin. A firm’s system, a bot, or another front end plugs in there.",
-  },
-  {
-    edge: "Claude MCP",
-    title: "Claude MCP",
-    body: "Claude connects through an MCP server. It can read the live market, size the position, and prepare the order in the conversation a desk already has open. The order is the same one the terminal sends.",
-  },
-  {
     edge: "Infrastructure",
     title: "Chainlink infrastructure",
     body: "Each market’s mark price comes from its own Chainlink feed, so liquidations follow the oracle, not a thin print on the book. Chainlink already secures billions across DeFi.",
