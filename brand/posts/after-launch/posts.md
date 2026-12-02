@@ -91,3 +91,25 @@ Graphics are in this folder. Post one per day or two.
 > Open your wallet, tap Receive, choose Private.
 >
 > encrypted.finance
+
+---
+
+## 9. HYPE in, HYPE out — `09-hype-in-out.png`
+
+> HYPE in. HYPE out.
+>
+> Deposit HYPE on Elysium. Trade BTC, ETH, EUR/USD, GBP/USD and USD/JPY at up to 1000x. When you close, your proceeds come straight back to your balance as HYPE.
+>
+> No bridges. No other tokens. No popups.
+>
+> encrypted.finance
+
+---
+
+## 10. Telegram — `10-telegram.png`
+
+> Our Telegram is open.
+>
+> Talk trades, get updates first, and reach the team directly.
+>
+> Join us: t.me/encrypted_fi

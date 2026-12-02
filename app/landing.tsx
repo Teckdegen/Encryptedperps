@@ -62,6 +62,19 @@ function XIcon() {
   );
 }
 
+function TelegramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[19px] w-[19px]">
+      <path
+        fill="currentColor"
+        d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1.1-1 .2-1.5l18.9-7.3c.9-.3 1.7.2 1.4 1.5z"
+      />
+    </svg>
+  );
+}
+
+const TELEGRAM_URL = "https://t.me/encrypted_fi";
+
 const STATS = [
   { value: 1000, suffix: "x", unit: "", label: "Max leverage" },
   { value: 5, suffix: "", unit: "", label: "Crypto and forex markets" },
@@ -305,6 +318,15 @@ function Footer() {
             className="transition-colors hover:text-[#8a837c]"
           >
             <XIcon />
+          </a>
+          <a
+            href={TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Telegram"
+            className="transition-colors hover:text-[#8a837c]"
+          >
+            <TelegramIcon />
           </a>
         </div>
       </div>
@@ -620,6 +642,15 @@ export default function Landing() {
             className="text-foreground/90 transition-colors hover:text-leaf"
           >
             <XIcon />
+          </a>
+          <a
+            href={TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Telegram"
+            className="text-foreground/90 transition-colors hover:text-leaf"
+          >
+            <TelegramIcon />
           </a>
           <StartTrading />
         </nav>
