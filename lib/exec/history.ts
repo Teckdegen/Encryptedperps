@@ -15,7 +15,7 @@ export type HistoryRow = {
 };
 
 const GAINS_HISTORY = "https://backend-global.gains.trade/api/personal-trading-history";
-const LEVERUP_HISTORY = "https://service.leverup.xyz/v1/user";
+const LEVERUP_HISTORY = "/api/leverup/history"; // proxied: LeverUp's CORS blocks our domain
 const USDC_COLLATERAL_INDEX = 3;
 
 const GTRADE_BY_PAIR = new Map(PERP_MARKETS.filter((m) => m.venue === "gtrade").map((m) => [m.label, m.id]));
@@ -58,7 +58,7 @@ async function gtradeHistory(owner: string): Promise<HistoryRow[]> {
 const LEVERUP_EXEC: Record<string, HistoryRow["action"]> = { TP: "Take profit", SL: "Stop loss", LIQ: "Liquidated", LIQUIDATION: "Liquidated" };
 
 async function leverupHistory(owner: string): Promise<HistoryRow[]> {
-  const res = await fetch(`${LEVERUP_HISTORY}/${owner}/trade/history?block_chain=MONAD&size=100`, { cache: "no-store" });
+  const res = await fetch(`${LEVERUP_HISTORY}?owner=${owner}`, { cache: "no-store" });
   if (!res.ok) throw new Error("history");
   const { content } = (await res.json()) as {
     content: {

@@ -5,7 +5,8 @@ import { CHAINS, publicClient } from "./chains";
 /** LeverUp on Monad mainnet. Docs: https://developer-docs.leverup.xyz */
 export const LEVERUP_DIAMOND = "0xea1b8E4aB7f14F7dCA68c5B214303B13078FC5ec" as const;
 export const LVUSD = "0xFD44B35139Ae53FFF7d8F2A9869c503D987f00d1" as const;
-const API = "https://service.leverup.xyz";
+/** Proxied through our API: LeverUp's CORS blocks browsers on our domain. */
+const API = "/api/leverup";
 const USDC = CHAINS.monad.usdc;
 const ABI = leverupAbi as Abi;
 const CLOSE_ABI = [
@@ -20,7 +21,7 @@ type Oracle = {
 
 /** Short-lived Pyth payload + MON fee for one pair. Fetch right before sending. */
 async function fetchOracle(pairBase: `0x${string}`): Promise<Oracle> {
-  const res = await fetch(`${API}/v1/oracle/price/updates/by-position`, {
+  const res = await fetch(`${API}/updates-by-position`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -42,7 +43,7 @@ async function fetchOracle(pairBase: `0x${string}`): Promise<Oracle> {
   if (d.failures?.length) throw new Error("LeverUp could not price this market right now.");
   // Degen pairs price from Pyth Pro, keyed by feed id (USDC's feed is in there too), so read the
   // pair's own price from the latest-price endpoint, keyed by pairBase.
-  const latest = await fetch(`${API}/v1/oracle/price/pairs/latest`, {
+  const latest = await fetch(`${API}/pairs-latest`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ pairBases: [pairBase], blockChain: "MONAD" }),
