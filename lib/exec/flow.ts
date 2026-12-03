@@ -91,11 +91,17 @@ export async function openPosition(
     }
 
     progress("placing");
-    const wc = await walletFor(chain);
-    const common = { wc, owner: address, isLong: args.side === "long", marginUsd: args.marginUsd, leverage: args.leverage, takeProfit: args.takeProfit, stopLoss: args.stopLoss };
-    return args.market.venue === "leverup"
-      ? await openLeverUp({ ...common, pairBase: args.market.venueRef as `0x${string}` })
-      : await openGtrade({ ...common, pairIndex: args.market.venueRef as number });
+    try {
+      const wc = await walletFor(chain);
+      const common = { wc, owner: address, isLong: args.side === "long", marginUsd: args.marginUsd, leverage: args.leverage, takeProfit: args.takeProfit, stopLoss: args.stopLoss };
+      return args.market.venue === "leverup"
+        ? await openLeverUp({ ...common, pairBase: args.market.venueRef as `0x${string}` })
+        : await openGtrade({ ...common, pairIndex: args.market.venueRef as number });
+    } catch (e) {
+      // the collateral is already on the venue chain: say so instead of leaving the user guessing
+      if (q.route) throw new Error(`The order was not placed, but your funds are safe: ${args.marginUsd.toFixed(2)} USDC is waiting in your account and will return to your balance. ${e instanceof Error ? e.message : ""}`.trim());
+      throw e;
+    }
   } finally {
     unlock();
   }

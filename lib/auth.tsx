@@ -53,6 +53,17 @@ function Bridge({ children }: { children: ReactNode }) {
       const chain = CHAINS[key].chain;
       await embedded.switchChain(chain.id);
       const provider = await embedded.getEthereumProvider();
+      // switchChain can resolve before the provider reports the new chain; viem then refuses the
+      // transaction ("current chain ... does not match target chain") after funds were already
+      // bridged. Wait until the provider is really on the target chain, nudging it if needed.
+      const onTarget = async () => Number(await provider.request({ method: "eth_chainId" })) === chain.id;
+      for (let i = 0; !(await onTarget()); i++) {
+        if (i >= 40) throw new Error(`Could not switch your wallet to ${CHAINS[key].name}. Your funds are safe; try again.`);
+        if (i % 8 === 7) {
+          await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${chain.id.toString(16)}` }] }).catch(() => embedded.switchChain(chain.id));
+        }
+        await new Promise((r) => setTimeout(r, 250));
+      }
       return createWalletClient({ account: embedded.address as `0x${string}`, chain, transport: custom(provider) });
     },
     [embedded],

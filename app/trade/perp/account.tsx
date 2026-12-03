@@ -97,7 +97,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (flowRunning(address)) return;
     void (async () => {
       for (const chain of ["monad", "arbitrum"] as const) {
-        if (balances[chain].usdc >= 1) await sweepToElysium(address, walletFor, chain).catch(() => {});
+        if (balances[chain].usdc >= 1) {
+          // never swallow this silently: a failed sweep leaves the user's USDC on the venue chain
+          await sweepToElysium(address, walletFor, chain).catch((e) => console.error(`Returning USDC from ${chain} failed:`, e));
+        }
       }
       refresh();
     })();
