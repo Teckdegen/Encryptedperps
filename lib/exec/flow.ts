@@ -81,6 +81,8 @@ export async function openPosition(
   lock(address);
   try {
     progress("preparing");
+    // a return sweep started on page load would move the USDC this order is about to use
+    await sweeping?.catch(() => {});
     const q = await quoteOpen(address, args.market, args.marginUsd, args.payAsset);
     if (q.route) {
       const bal = await readChainBalance("elysium", address);
@@ -130,7 +132,17 @@ export async function closePosition(address: `0x${string}`, walletFor: WalletFor
 }
 
 /** Moves every USDC on a venue chain back to Elysium. Leaves gas behind. */
-export async function sweepToElysium(address: `0x${string}`, walletFor: WalletFor, chain: VenueChainKey, receive: PayAsset = "HYPE") {
+let sweeping: Promise<boolean> | null = null;
+export function sweepToElysium(address: `0x${string}`, walletFor: WalletFor, chain: VenueChainKey, receive: PayAsset = "HYPE") {
+  const run = (sweeping ?? Promise.resolve(false)).catch(() => false).then(() => sweepOnce(address, walletFor, chain, receive));
+  const mine = run.finally(() => {
+    if (sweeping === mine) sweeping = null;
+  });
+  sweeping = mine;
+  return mine;
+}
+
+async function sweepOnce(address: `0x${string}`, walletFor: WalletFor, chain: VenueChainKey, receive: PayAsset) {
   const raw = await publicClient(chain).readContract({ address: CHAINS[chain].usdc, abi: erc20Abi, functionName: "balanceOf", args: [address] });
   if (raw < BigInt(1_000_000)) return false; // under $1: not worth the route fee
   const q = await relayQuote({ user: address, from: chain, to: "elysium", fromCurrency: CHAINS[chain].usdc, toCurrency: payCurrency(receive), amount: raw, exact: "input" });
