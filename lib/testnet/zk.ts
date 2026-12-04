@@ -143,8 +143,20 @@ export class MerkleTree {
 
 /* ------------------------------------------------------------------ ECIES (secp256k1 + AES-256-GCM), wire compatible with lib/ecies.js */
 
-const replacer = (_k: string, v: unknown) => (typeof v === "bigint" ? { $b: v.toString() } : v);
-const reviver = (_k: string, v: unknown) => (v && typeof v === "object" && "$b" in v ? BigInt((v as { $b: string }).$b) : v);
+// Some wallet libraries add BigInt.prototype.toJSON, which turns bigints into plain strings before
+// a replacer sees them. Read the raw value from the holder so bigints are always tagged.
+function replacer(this: Record<string, unknown>, k: string, v: unknown) {
+  const raw = this[k];
+  return typeof raw === "bigint" ? { $b: raw.toString() } : v;
+}
+// Note and order fields that are numbers. Notes written while that toJSON patch was active hold
+// them as plain decimal strings; read those as bigints too.
+const BIG_FIELDS = new Set(["blinding", "amount", "commitment", "ownerPub", "kind", "market", "isLong", "size", "collateral", "entry", "fundingEntry", "limit"]);
+const reviver = (k: string, v: unknown) => {
+  if (v && typeof v === "object" && "$b" in v) return BigInt((v as { $b: string }).$b);
+  if (typeof v === "string" && BIG_FIELDS.has(k) && /^\d+$/.test(v)) return BigInt(v);
+  return v;
+};
 
 async function aesKey(shared: Uint8Array, use: KeyUsage) {
   const digest = await crypto.subtle.digest("SHA-256", shared as BufferSource);
