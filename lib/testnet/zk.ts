@@ -411,14 +411,14 @@ export function resolveMine(o: Order, st: BatchState, feeBps: bigint, outCommitm
 
 /* ------------------------------------------------------------------ proving (snarkjs, loaded as a script) */
 
-type Snark = { groth16: { fullProve: (input: unknown, wasm: string, zkey: string) => Promise<{ proof: { pi_a: string[]; pi_b: string[][]; pi_c: string[] } }> } };
+type Snark = { groth16: { fullProve: (input: unknown, wasm: string | Uint8Array, zkey: string | Uint8Array) => Promise<{ proof: { pi_a: string[]; pi_b: string[][]; pi_c: string[] } }> } };
 const stringify = (x: unknown): unknown =>
   typeof x === "bigint" ? x.toString() : Array.isArray(x) ? x.map(stringify) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, stringify(v)])) : x;
 
 export type SolProof = { a: string[]; b: string[][]; c: string[] };
 
-export async function prove(snarkjs: Snark, filesBase: string, circuit: "deposit" | "open_order" | "close_order" | "withdraw", input: unknown): Promise<SolProof> {
-  const { proof } = await snarkjs.groth16.fullProve(stringify(input), `${filesBase}/${circuit}.wasm`, `${filesBase}/${circuit}.zkey`);
+export async function prove(snarkjs: Snark, files: { wasm: Uint8Array; zkey: Uint8Array }, input: unknown): Promise<SolProof> {
+  const { proof } = await snarkjs.groth16.fullProve(stringify(input), files.wasm, files.zkey);
   return {
     a: [proof.pi_a[0], proof.pi_a[1]],
     b: [

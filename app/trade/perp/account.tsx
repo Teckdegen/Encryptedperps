@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPublicClient, erc20Abi, http, type PublicClient, type WalletClient } from "viem";
 import { useAuth } from "../../../lib/auth";
-import { api, chainOf, NODE_URL, ready, tiersOf, type NodeConfig, type NodePrices } from "../../../lib/testnet/client";
+import { api, chainOf, NODE_URL, preloadProvers, ready, tiersOf, type NodeConfig, type NodePrices } from "../../../lib/testnet/client";
 import { AccountScanner, keysFromSignature, SIGN_MESSAGE, type Account, type Keys, type Scan, type Tiers } from "../../../lib/testnet/zk";
 
 /**
@@ -161,6 +161,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, [address, opened]);
   const keys = authenticated && opened && opened.address === address ? opened.keys : null;
+  // once the account is open a trade is likely: fetch the open and close provers in the background
+  useEffect(() => {
+    if (keys) preloadProvers();
+  }, [keys]);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const unlock = useCallback(async () => {

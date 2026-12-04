@@ -115,7 +115,32 @@ export async function ready() {
   await Promise.all([initPoseidon(`${NODE_URL}/zk/poseidon.json`), loadSnark()]);
 }
 
-const proveWith = async (circuit: "deposit" | "open_order" | "close_order" | "withdraw", input: unknown): Promise<SolProof> => prove(await loadSnark(), `${NODE_URL}/zk`, circuit, input);
+type Circuit = "deposit" | "open_order" | "close_order" | "withdraw";
+
+// Proving files, fetched once per page and kept in memory. snarkjs given a URL would fetch both
+// files again inside every proof; open and close are ~10 MB each, which was most of the wait.
+const files = new Map<Circuit, Promise<{ wasm: Uint8Array; zkey: Uint8Array }>>();
+const bytes = async (url: string) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Could not load the prover. Check your connection and try again.");
+  return new Uint8Array(await r.arrayBuffer());
+};
+function filesOf(c: Circuit) {
+  let p = files.get(c);
+  if (!p) {
+    p = Promise.all([bytes(`${NODE_URL}/zk/${c}.wasm`), bytes(`${NODE_URL}/zk/${c}.zkey`)]).then(([wasm, zkey]) => ({ wasm, zkey }));
+    p.catch(() => files.delete(c)); // retry on the next use
+    files.set(c, p);
+  }
+  return p;
+}
+
+/** Starts downloading the trading provers in the background, so the first trade does not wait on them. */
+export function preloadProvers() {
+  for (const c of ["open_order", "close_order"] as const) void filesOf(c).catch(() => {});
+}
+
+const proveWith = async (circuit: Circuit, input: unknown): Promise<SolProof> => prove(await loadSnark(), await filesOf(circuit), input);
 
 export const treeOf = (scan: Scan) => new MerkleTree(scan.notes.map((n) => BigInt(n.c)));
 
