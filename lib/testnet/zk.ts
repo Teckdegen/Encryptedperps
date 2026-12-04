@@ -25,10 +25,17 @@ const pow5 = (a: bigint) => {
 };
 
 /** Loads the Poseidon round constants (same as circomlib) once. */
-export async function initPoseidon(constantsUrl: string) {
-  if (PC) return;
-  const raw = (await (await fetch(constantsUrl)).json()) as { C: string[][]; M: string[][][] };
-  PC = { C: raw.C.map((r) => r.map((x) => BigInt(x))), M: raw.M.map((m) => m.map((r) => r.map((x) => BigInt(x)))) };
+let poseidonLoad: Promise<void> | null = null;
+export function initPoseidon(constantsUrl: string): Promise<void> {
+  if (PC) return Promise.resolve();
+  // one download, however many callers ask at once; a failure lets the next call try again
+  return (poseidonLoad ??= (async () => {
+    const raw = (await (await fetch(constantsUrl)).json()) as { C: string[][]; M: string[][][] };
+    PC = { C: raw.C.map((r) => r.map((x) => BigInt(x))), M: raw.M.map((m) => m.map((r) => r.map((x) => BigInt(x)))) };
+  })().catch((e) => {
+    poseidonLoad = null;
+    throw e;
+  }));
 }
 export function setPoseidonConstants(raw: { C: string[][]; M: string[][][] }) {
   PC = { C: raw.C.map((r) => r.map((x) => BigInt(x))), M: raw.M.map((m) => m.map((r) => r.map((x) => BigInt(x)))) };

@@ -151,8 +151,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (!address || opened?.address === address) return;
     const sig = window.sessionStorage.getItem(SESSION_KEY + address.toLowerCase());
     if (!sig) return;
-    const id = window.setTimeout(() => setOpened({ address, keys: keysFromSignature(sig as `0x${string}`) }), 0);
-    return () => window.clearTimeout(id);
+    let alive = true;
+    // deriving the key needs the shared constants loaded first
+    ready()
+      .then(() => alive && setOpened({ address, keys: keysFromSignature(sig as `0x${string}`) }))
+      .catch((e) => console.error("restore private account:", e));
+    return () => {
+      alive = false;
+    };
   }, [address, opened]);
   const keys = authenticated && opened && opened.address === address ? opened.keys : null;
   const [unlocking, setUnlocking] = useState(false);
@@ -189,14 +195,30 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   // the private account, rebuilt from the scan with this browser's key
   const feeBps = cfg?.risk.feeBps;
   const scanner = useMemo(() => (keys && feeBps ? new AccountScanner(keys, BigInt(feeBps)) : null), [keys, feeBps]);
+  // A rebuild is never thrown away when a newer scan arrives (that could starve a slow device,
+  // since the scan refreshes every few seconds): it finishes and shows, then the newest scan runs.
   const [acctOf, setAcct] = useState<{ scanner: AccountScanner; a: Account } | null>(null);
+  const latest = useRef<Scan | null>(null);
+  const running = useRef<AccountScanner | null>(null);
   useEffect(() => {
-    if (!scanner || !scan) return;
-    let alive = true;
-    scanner.account(scan).then((a) => alive && setAcct({ scanner, a })).catch((e) => console.error("private account:", e));
-    return () => {
-      alive = false;
-    };
+    latest.current = scan;
+    if (!scanner || !scan || running.current === scanner) return;
+    running.current = scanner;
+    void (async () => {
+      try {
+        await ready(); // the account's hashes need the shared constants loaded
+        let done: Scan | null = null;
+        while (latest.current && latest.current !== done && running.current === scanner) {
+          done = latest.current;
+          const a = await scanner.account(done);
+          if (running.current === scanner) setAcct({ scanner, a });
+        }
+      } catch (e) {
+        console.error("private account:", e);
+      } finally {
+        if (running.current === scanner) running.current = null;
+      }
+    })();
   }, [scanner, scan]);
   const acct = acctOf && acctOf.scanner === scanner ? acctOf.a : null;
 
