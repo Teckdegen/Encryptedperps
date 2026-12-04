@@ -53,6 +53,8 @@ const none: Ctx = {
 const AccountCtx = createContext<Ctx>(none);
 export const useAccount = () => useContext(AccountCtx);
 
+const SESSION_KEY = "ef:acct:";
+
 const OI_ABI = [{ type: "function", name: "openInterestNotional", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] }] as const;
 
 export const usd6 = (x: bigint) => Number(x) / 1e6;
@@ -135,9 +137,23 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, [address, cfg, pc, tick]);
 
+  // load the prover's shared files now, so opening the account does not wait for them
+  useEffect(() => {
+    void ready().catch(() => {});
+  }, []);
+
   // the private key: from two signatures of a fixed message. A wallet that signs the same message
-  // the same way every time (RFC 6979) gives the same key on every device.
+  // the same way every time (RFC 6979) gives the same key on every device. It is kept for this
+  // browser tab only (sessionStorage), so a reload does not ask for signatures again; closing the
+  // tab forgets it.
   const [opened, setOpened] = useState<{ address: string; keys: Keys } | null>(null);
+  useEffect(() => {
+    if (!address || opened?.address === address) return;
+    const sig = window.sessionStorage.getItem(SESSION_KEY + address.toLowerCase());
+    if (!sig) return;
+    const id = window.setTimeout(() => setOpened({ address, keys: keysFromSignature(sig as `0x${string}`) }), 0);
+    return () => window.clearTimeout(id);
+  }, [address, opened]);
   const keys = authenticated && opened && opened.address === address ? opened.keys : null;
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
@@ -151,6 +167,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const a = await wc.signMessage({ account: wc.account!, message: SIGN_MESSAGE });
       const b = await wc.signMessage({ account: wc.account!, message: SIGN_MESSAGE });
       if (a !== b) throw new Error("Your wallet gives a different signature each time, so it cannot hold a private account.");
+      window.sessionStorage.setItem(SESSION_KEY + address.toLowerCase(), a);
       setOpened({ address, keys: keysFromSignature(a) });
     } catch (e) {
       setUnlockError((e as Error).message.split("\n")[0]);

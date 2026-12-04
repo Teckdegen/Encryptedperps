@@ -4,8 +4,9 @@ import { useAppKit } from "@reown/appkit/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createWalletClient, http, type Chain, type WalletClient } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { useAccount, useConfig, useDisconnect } from "wagmi";
+import { useAccount, useConfig, useConnect, useDisconnect } from "wagmi";
 import { getAccount, getWalletClient, switchChain } from "wagmi/actions";
+import { projectId } from "./wagmi";
 
 /**
  * The user's own wallet, connected with WalletConnect (Reown AppKit, see app/providers.tsx):
@@ -17,6 +18,12 @@ import { getAccount, getWalletClient, switchChain } from "wagmi/actions";
  *                                for testing against a local chain. Ignored off localhost.
  */
 const DEV_WALLET = process.env.NEXT_PUBLIC_DEV_WALLET === "1";
+const HAS_PROJECT_ID = Boolean(projectId);
+
+/** The private account key is kept per browser tab (see app/trade/perp/account.tsx); forget it on disconnect. */
+function forgetPrivateAccounts() {
+  for (const k of Object.keys(window.sessionStorage)) if (k.startsWith("ef:acct:")) window.sessionStorage.removeItem(k);
+}
 
 type Auth = {
   ready: boolean;
@@ -53,6 +60,14 @@ function WalletBridge({ children }: { children: ReactNode }) {
   const { address, status, connector } = useAccount();
   const { open } = useAppKit();
   const { disconnect } = useDisconnect();
+  const { connectors, connect } = useConnect();
+  // Without a WalletConnect project id the wallet list cannot load, so connect the browser's own
+  // wallet (MetaMask, Rabby, ...) directly when there is one.
+  const login = useCallback(() => {
+    const injected = connectors.find((c) => c.type === "injected");
+    if (!HAS_PROJECT_ID && injected && typeof window !== "undefined" && "ethereum" in window) connect({ connector: injected });
+    else void open({ view: "Connect" });
+  }, [connectors, connect, open]);
 
   const walletOn = useCallback(
     async (chain: Chain) => {
@@ -75,11 +90,11 @@ function WalletBridge({ children }: { children: ReactNode }) {
       email: connector?.name ?? null,
       configured: true,
       silentSign: false,
-      login: () => void open({ view: "Connect" }),
-      logout: () => disconnect(),
+      login,
+      logout: () => (forgetPrivateAccounts(), disconnect()),
       walletOn,
     }),
-    [status, address, connector, open, disconnect, walletOn],
+    [status, address, connector, login, disconnect, walletOn],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -113,7 +128,7 @@ function DevBridge({ children }: { children: ReactNode }) {
         window.localStorage.setItem(DEV_KEY, k);
         setKey(k);
       },
-      logout: () => setKey(null),
+      logout: () => (forgetPrivateAccounts(), setKey(null)),
       walletOn: async (chain: Chain) => {
         if (!account) throw new Error("Connect a wallet first.");
         return createWalletClient({ account, chain, transport: http(chain.rpcUrls.default.http[0]) });

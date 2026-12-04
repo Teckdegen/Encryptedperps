@@ -310,7 +310,7 @@ function MarketBar({
   const up = change >= 0;
 
   return (
-    <div className="flex shrink-0 items-center gap-7 overflow-x-auto border-b border-[var(--line)] bg-[var(--bg)] px-4 py-3.5 [scrollbar-width:none]">
+    <div className="flex shrink-0 items-center gap-7 overflow-x-auto border-b border-[var(--line)] bg-[var(--bg)] px-4 py-3.5 [scrollbar-width:none] lg:justify-between lg:gap-4 lg:pr-8">
       <div ref={ref} className="relative shrink-0">
         <button
           type="button"

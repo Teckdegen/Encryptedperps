@@ -119,11 +119,15 @@ export function WalletModal({ onClose, initial = "home" }: { onClose: () => void
             ${Math.floor(priv).toLocaleString("en-US")}
             <span className="text-[var(--mist)]">.{(priv % 1).toFixed(2).slice(2)}</span>
           </>
-        ) : (
+        ) : keys ? (
           <span className="text-[var(--mist)]">…</span>
+        ) : (
+          <span className="text-[var(--dim)]">$••••</span>
         )}
       </p>
-      <p className="mt-2 text-[13px] text-[var(--mist)]">Private balance. Only you can see it.</p>
+      <p className="mt-2 text-[13px] text-[var(--mist)]">
+        {keys || priv != null ? "Private balance. Only you can see it." : "Private balance, locked. Open your private account below to see it."}
+      </p>
       {acct && acct.cash.length > 1 ? (
         <p className="mt-1 text-[12px] text-[var(--dim)]">Held in {acct.cash.length} notes. One order can use up to {fmt$(usd6(acct.cash[0].amount))}.</p>
       ) : null}

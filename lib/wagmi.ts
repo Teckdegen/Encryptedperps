@@ -4,7 +4,8 @@ import { cookieStorage, createStorage, http } from "wagmi";
 import { ACTIVE_CHAIN, robinhood } from "./chains";
 import { elysiumTestnet as testnetChain } from "./testnet/chain";
 
-export const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID ?? "";
+/** Reown (WalletConnect) project id. Public by design: it ships in the browser bundle. */
+export const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || "fec710779a1c53881cac4c08c19bd33d";
 
 /** Elysium testnet, where the private perps run. Users connect their own wallet with WalletConnect. */
 export const elysiumTestnet = defineChain({ ...testnetChain, caipNetworkId: "eip155:99801", chainNamespace: "eip155" });
