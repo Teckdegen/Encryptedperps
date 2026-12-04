@@ -11,6 +11,7 @@ import {
   coinIcon,
   fmtUsd,
   getPerp,
+  marketIndex,
   subscribeCtx,
   subscribeMids,
   type AssetCtx,
@@ -19,8 +20,7 @@ import {
 import BookPanel from "./book";
 import PerpChart from "./chart";
 import { useAuth } from "../../../lib/auth";
-import { fetchVenueTerms, type VenueTerms } from "../../../lib/venues";
-import { AccountProvider, useAccount } from "./account";
+import { AccountProvider, px8, usd6, useAccount } from "./account";
 import OrderForm from "./order-form";
 import Positions from "./positions";
 import History from "./history";
@@ -55,24 +55,6 @@ function useMarketData(market: PerpMarket) {
   return { ctxs, mids };
 }
 
-function useVenueTerms() {
-  const [terms, setTerms] = useState<Record<string, VenueTerms>>({});
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const load = () =>
-      fetchVenueTerms(ctrl.signal)
-        .then((rows) => !ctrl.signal.aborted && setTerms(Object.fromEntries(rows.map((r) => [r.marketId, r]))))
-        .catch(() => {});
-    void load();
-    const t = window.setInterval(load, 30_000);
-    return () => {
-      ctrl.abort();
-      window.clearInterval(t);
-    };
-  }, []);
-  return terms;
-}
-
 export default function PerpTerminal({ symbol, preview = false }: { symbol: string; preview?: boolean }) {
   const [marketId, setMarketId] = useState(() => getPerp(symbol).id);
   const market = getPerp(marketId);
@@ -80,8 +62,6 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
   const { ctxs, mids } = useMarketData(market);
   const ctx = ctxs[market.coin] ?? null;
   const szDecimals = ctx?.szDecimals ?? 4;
-  const allTerms = useVenueTerms();
-  const terms = allTerms[market.id] ?? null;
 
   useEffect(() => {
     if (preview) return;
@@ -99,12 +79,12 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
       style={themeVars}
       className={`flex flex-col bg-[var(--bg)] text-[var(--paper)] ${preview ? "pointer-events-none h-full overflow-hidden rounded-2xl border border-white/10" : "min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"}`}
     >
-      <Header preview={preview} hypeUsd={mids.HYPE ?? null} />
+      <Header preview={preview} />
       <div
         className={`flex min-h-0 flex-col ${preview ? "flex-1 flex-row" : "lg:h-[calc(100dvh-3.5rem-2.25rem)] lg:flex-row"}`}
       >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <MarketBar market={market} ctx={ctx} ctxs={ctxs} mids={mids} terms={allTerms} onPick={pick} />
+          <MarketBar market={market} ctx={ctx} ctxs={ctxs} mids={mids} onPick={pick} />
           {preview ? (
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-px bg-[var(--line)]">
               <Panel>
@@ -128,19 +108,19 @@ export default function PerpTerminal({ symbol, preview = false }: { symbol: stri
         <aside
           className={`min-h-0 shrink-0 border-[var(--line)] bg-[var(--panel)] ${preview ? "w-[290px] overflow-hidden border-l" : "hidden lg:block lg:w-[248px] lg:overflow-y-auto lg:border-l"}`}
         >
-          <OrderForm key={market.id} market={market} ctx={ctx} terms={terms} hypeUsd={mids.HYPE ?? null} preview={preview} />
+          <OrderForm key={market.id} market={market} ctx={ctx} preview={preview} />
         </aside>
       </div>
       {preview ? null : (
         <>
           <section className="hidden h-[230px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:block">
-            <BottomTabs mids={mids} terms={allTerms} />
+            <BottomTabs />
           </section>
           <section className="h-[620px] shrink-0 border-t border-[var(--line)] bg-[var(--panel)] lg:hidden">
-            <BottomTabs mobile market={market} szDecimals={szDecimals} mids={mids} terms={allTerms} />
+            <BottomTabs mobile market={market} szDecimals={szDecimals} />
           </section>
           <Ticker ctxs={ctxs} mids={mids} current={market.id} onPick={pick} />
-          <MobileTrade market={market} ctx={ctx} terms={terms} hypeUsd={mids.HYPE ?? null} />
+          <MobileTrade market={market} ctx={ctx} />
         </>
       )}
     </div>
@@ -229,11 +209,12 @@ function ResizableBook({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Header({ preview, hypeUsd }: { preview: boolean; hypeUsd: number | null }) {
+function Header({ preview }: { preview: boolean }) {
   const { authenticated, address, login } = useAuth();
-  const { balances } = useAccount();
+  const { acct, wallet, nodeDown } = useAccount();
   const [walletOpen, setWalletOpen] = useState(false);
-  const total = balances && hypeUsd ? balances.elysium.gas * hypeUsd : balances ? 0 : null;
+  // private balance plus USDC still in the wallet
+  const total = acct ? usd6(acct.balance) + (wallet ? usd6(wallet.usdc) : 0) : null;
   return (
     <header className="flex h-14 shrink-0 items-center gap-6 border-b border-[var(--line)] px-4">
       <Link href="/" aria-label="Encrypted Finance home" className="shrink-0">
@@ -242,6 +223,7 @@ function Header({ preview, hypeUsd }: { preview: boolean; hypeUsd: number | null
       <nav className="hidden items-center gap-5 text-[13.5px] sm:flex" aria-label="App">
         <span className="text-[var(--paper)]">Trade</span>
       </nav>
+      {nodeDown ? <span className="hidden text-[12px] text-[var(--short)] md:inline">Network unavailable, retrying…</span> : null}
       {authenticated ? (
         <button
           type="button"
@@ -257,10 +239,10 @@ function Header({ preview, hypeUsd }: { preview: boolean; hypeUsd: number | null
           onClick={() => !preview && login()}
           className="ml-auto h-9 rounded-lg bg-[var(--paper)] px-4 text-[13px] font-semibold text-[#161616] transition-[filter] hover:brightness-95"
         >
-          Log in
+          Connect wallet
         </button>
       )}
-      {walletOpen ? <WalletModal hypeUsd={hypeUsd} onClose={() => setWalletOpen(false)} /> : null}
+      {walletOpen ? <WalletModal onClose={() => setWalletOpen(false)} /> : null}
     </header>
   );
 }
@@ -291,34 +273,13 @@ function Badge({ market, size = 22 }: { market: PerpMarket; size?: number }) {
   );
 }
 
-function useCountdown() {
-  // null on the server and first client render so hydration matches
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const first = window.setTimeout(tick, 0);
-    const t = window.setInterval(tick, 1000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(t);
-    };
-  }, []);
-  if (now == null) return "—";
-  const left = 3_600_000 - (now % 3_600_000);
-  const m = Math.floor(left / 60_000);
-  const s = Math.floor((left % 60_000) / 1000);
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 function MarketBar({
   market,
   ctx,
   ctxs,
   mids,
-  terms,
   onPick,
 }: {
-  terms: Record<string, VenueTerms>;
   market: PerpMarket;
   ctx: AssetCtx | null;
   ctxs: Record<string, AssetCtx>;
@@ -327,8 +288,15 @@ function MarketBar({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const countdown = useCountdown();
   const sz = ctx?.szDecimals ?? 4;
+  const { terms, prices, oi: oiRaw } = useAccount();
+  // ours: open interest read from the contract, volume added up by the node from settled batches.
+  // Both are totals across all markets, rounded up (per market figures stay private).
+  const oi = oiRaw == null ? null : usd6(oiRaw);
+  const volume = prices?.volume ? usd6(BigInt(prices.volume.total)) : null;
+  // the price our batches settle at (from the node's oracle), not the venue's
+  const idx = marketIndex(market.id);
+  const oracle = prices && idx >= 0 && prices.prices[idx] ? px8(BigInt(prices.prices[idx])) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -351,7 +319,7 @@ function MarketBar({
         >
           <Badge key={market.id} market={market} size={30} />
           <span className="text-[20px] font-semibold tracking-[-0.02em]">{market.label}</span>
-          <span className="rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--paper)]">{terms[market.id]?.maxLev ?? 1000}x</span>
+          <span className="rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--paper)]">{terms?.maxLev ?? 1000}x</span>
           <svg viewBox="0 0 12 12" className="h-3 w-3 text-[var(--mist)]" aria-hidden>
             <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
@@ -398,22 +366,16 @@ function MarketBar({
         value={ctx ? `${up ? "+" : ""}${fmtPx(change, sz)} / ${up ? "+" : ""}${pct.toFixed(2)}%` : "—"}
         tone={ctx ? (up ? "long" : "short") : undefined}
       />
-      <Stat label="24h Volume" value={ctx ? fmtUsd(ctx.dayNtlVlm, true) : "—"} />
-      <Stat label="Open Interest" value={ctx ? fmtUsd(ctx.openInterest * ctx.markPx, true) : "—"} />
-      <Stat label="Oracle" value={fmtPx(ctx?.oraclePx, sz)} />
-      <Stat
-        label="Funding / 1h"
-        value={ctx ? `${(ctx.funding * 100).toFixed(4)}%` : "—"}
-        tone={ctx ? (ctx.funding >= 0 ? "long" : "short") : undefined}
-      />
-      <Stat label="Next funding" value={countdown} />
+      <Stat label="24h Volume" value={volume == null ? "—" : fmtUsd(volume, true)} title="Traded on Encrypted Finance in the last 24 hours across all markets. Per market figures stay private." />
+      <Stat label="Open Interest" value={oi == null ? "—" : fmtUsd(oi, true)} title="Total open interest on Encrypted Finance across all markets, rounded up. Per market figures stay private." />
+      <Stat label="Oracle" value={oracle == null ? "—" : fmtPx(oracle, sz)} title="The price the next batch settles at." />
     </div>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "long" | "short" }) {
+function Stat({ label, value, tone, title }: { label: string; value: string; tone?: "long" | "short"; title?: string }) {
   return (
-    <div className="shrink-0">
+    <div className="shrink-0" title={title}>
       <p className="text-[12px] text-[var(--mist)]">{label}</p>
       <p
         className={`mt-1 text-[14.5px] tabular-nums ${tone === "long" ? "text-[var(--long)]" : tone === "short" ? "text-[var(--short)]" : "text-[var(--paper)]"}`}
@@ -425,27 +387,23 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "lo
 }
 
 const TABS = ["Positions", "History"] as const;
-const BOOK_TABS = ["Order Book", "Recent Trades"] as const;
+const BOOK_TABS = ["Order Book"] as const;
 type BottomTab = (typeof TABS)[number] | (typeof BOOK_TABS)[number];
 
 function BottomTabs({
   mobile = false,
   market,
   szDecimals = 4,
-  mids,
-  terms,
 }: {
   mobile?: boolean;
   market?: PerpMarket;
   szDecimals?: number;
-  mids: Record<string, number>;
-  terms: Record<string, VenueTerms>;
 }) {
   const tabs: readonly BottomTab[] = mobile ? [...TABS, ...BOOK_TABS] : TABS;
   const [tab, setTab] = useState<BottomTab>("Positions");
-  const { positions, pending } = useAccount();
-  const open = positions.length + pending.length;
-  const bookView = tab === "Order Book" ? "book" : tab === "Recent Trades" ? "trades" : null;
+  const { acct } = useAccount();
+  const open = acct ? acct.positions.length + acct.pending.length : 0;
+  const bookView = tab === "Order Book" ? "book" : null;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--line)] px-2 text-[12.5px] [scrollbar-width:none]">
@@ -468,7 +426,7 @@ function BottomTabs({
         </div>
       ) : (
       <div className="min-h-0 flex-1 overflow-auto">
-        {tab === "History" ? <History /> : <Positions mids={mids} terms={terms} />}
+        {tab === "History" ? <History /> : <Positions />}
       </div>
       )}
     </div>
@@ -529,7 +487,7 @@ function Ticker({
 }
 
 /** Phones: Buy / Sell bar pinned to the bottom; either button opens the order form as a sheet. */
-function MobileTrade({ market, ctx, terms, hypeUsd }: { market: PerpMarket; ctx: AssetCtx | null; terms: VenueTerms | null; hypeUsd: number | null }) {
+function MobileTrade({ market, ctx }: { market: PerpMarket; ctx: AssetCtx | null }) {
   const [side, setSide] = useState<"long" | "short" | null>(null);
 
   useEffect(() => {
@@ -591,7 +549,7 @@ function MobileTrade({ market, ctx, terms, hypeUsd }: { market: PerpMarket; ctx:
                   </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} terms={terms} hypeUsd={hypeUsd} initialSide={side} />
+                  <OrderForm key={`${market.id}-${side}`} market={market} ctx={ctx} initialSide={side} />
                 </div>
               </div>
             </div>,

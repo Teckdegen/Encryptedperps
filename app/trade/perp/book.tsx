@@ -3,15 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchBook,
-  fetchTrades,
   fmtPx,
   fmtSz,
   subscribeBook,
-  subscribeTrades,
   type Book,
   type Level,
   type PerpMarket,
-  type Trade,
 } from "../../../lib/hl";
 
 const ROWS = 16;
@@ -30,25 +27,6 @@ function useBook(coin: string) {
   return book;
 }
 
-function useTrades(coin: string) {
-  const [trades, setTrades] = useState<Trade[]>([]);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    fetchTrades(coin, ctrl.signal).then((t) => !ctrl.signal.aborted && setTrades(t)).catch(() => {});
-    const off = subscribeTrades(coin, (incoming) =>
-      setTrades((prev) => {
-        const seen = new Set(prev.map((t) => t.tid));
-        return [...incoming.filter((t) => !seen.has(t.tid)).reverse(), ...prev].slice(0, 60);
-      }),
-    );
-    return () => {
-      ctrl.abort();
-      off();
-    };
-  }, [coin]);
-  return trades;
-}
-
 function withTotals(levels: Level[]) {
   let run = 0;
   return levels.slice(0, ROWS).map((l) => ({ ...l, total: (run += l.sz) }));
@@ -61,14 +39,11 @@ export default function BookPanel({
 }: {
   market: PerpMarket;
   szDecimals: number;
-  /** Mobile: parent tab bar picks the view, so hide our own header. */
-  fixedTab?: "book" | "trades";
+  /** Mobile: the parent tab bar names the view, so hide our own header. */
+  fixedTab?: "book";
 }) {
-  const [ownTab, setTab] = useState<"book" | "trades">("book");
-  const tab = fixedTab ?? ownTab;
   const [usd, setUsd] = useState(false);
   const book = useBook(market.coin);
-  const trades = useTrades(market.coin);
 
   const { asks, bids, max, spread, spreadPct } = useMemo(() => {
     const a = withTotals(book?.asks ?? []);
@@ -88,21 +63,13 @@ export default function BookPanel({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className={`h-10 shrink-0 items-center border-b border-[var(--line)] text-[13px] ${fixedTab ? "hidden" : "flex"}`}>
-        {(["book", "trades"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`relative h-full flex-1 transition-colors ${tab === t ? "text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
-          >
-            {t === "book" ? "Order Book" : "Recent Trades"}
-            {tab === t ? <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--paper)]" /> : null}
-          </button>
-        ))}
+        <span className="relative flex h-full flex-1 items-center justify-center text-[var(--paper)]">
+          Order Book
+          <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--paper)]" />
+        </span>
       </div>
 
-      {tab === "book" ? (
-        <>
+      <>
           <div className="grid shrink-0 grid-cols-3 px-3 pt-2 pb-1.5 text-[11px] text-[var(--mist)]">
             <span>Price</span>
             <button type="button" onClick={() => setUsd((v) => !v)} className="text-right hover:text-[var(--paper)]" title="Switch size unit">
@@ -127,28 +94,7 @@ export default function BookPanel({
               ))}
             </div>
           </div>
-        </>
-      ) : (
-        <>
-          <div className="grid shrink-0 grid-cols-3 px-3 pt-2 pb-1.5 text-[11px] text-[var(--mist)]">
-            <span>Price</span>
-            <span className="text-right">Size ({market.label.split("/")[0]})</span>
-            <span className="text-right">Time</span>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto text-[12px] tabular-nums">
-            {trades.map((t) => (
-              <div key={t.tid} className="grid grid-cols-3 px-3 py-[3px] hover:bg-[var(--raised)]/50">
-                <span className={t.side === "B" ? "text-[var(--long)]" : "text-[var(--short)]"}>{fmtPx(t.px, szDecimals)}</span>
-                <span className="text-right text-[var(--paper)]">{fmtSz(t.sz, szDecimals)}</span>
-                <span className="text-right text-[var(--mist)]">
-                  {new Date(t.time).toLocaleTimeString("en-GB", { hour12: false })}
-                </span>
-              </div>
-            ))}
-            {trades.length === 0 ? <p className="px-3 py-6 text-center text-[var(--mist)]">Loading trades…</p> : null}
-          </div>
-        </>
-      )}
+      </>
     </div>
   );
 }

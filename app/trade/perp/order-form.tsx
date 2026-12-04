@@ -3,94 +3,69 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../../../lib/auth";
-import { openPosition, quoteOpen } from "../../../lib/exec/flow";
-import { fmtPx, fmtSz, fmtUsd, pxDecimals, type AssetCtx, type PerpMarket } from "../../../lib/hl";
-import { liqThresholdP, type VenueTerms } from "../../../lib/venues";
-import { useAccount } from "./account";
-import { FlowModal } from "./wallet";
+import { fmtPx, fmtSz, fmtUsd, marketIndex, pxDecimals, type AssetCtx, type PerpMarket } from "../../../lib/hl";
+import { openPrivate } from "../../../lib/testnet/client";
+import { maxLeverage } from "../../../lib/testnet/zk";
+import { px8, usd6, useAccount, type Terms } from "./account";
+import { errText, FlowModal, WalletModal, type View } from "./wallet";
 
 type Side = "long" | "short";
 type Kind = "market" | "limit";
-type Pay = "HYPE" | "USDC";
-type Quote = { payAmount: number; payAsset: Pay; payUsd: number; feeUsd: number };
 
 const PRESETS = [10, 25, 50, 100, 500, 1000];
+
+/** Share of margin lost at liquidation: equity falls to the maintenance margin (fees ignored). */
+const liqLossP = (t: Terms | null, lev: number) => (t ? Math.max(0, Math.min(100, (1 - t.mm * lev) * 100)) : 80);
 
 export default function OrderForm({
   market,
   ctx,
-  terms,
-  hypeUsd = null,
   preview = false,
   initialSide = "long",
 }: {
   market: PerpMarket;
   ctx: AssetCtx | null;
-  terms: VenueTerms | null;
-  hypeUsd?: number | null;
   preview?: boolean;
   initialSide?: Side;
 }) {
-  const { authenticated: isConnected, login, address, walletFor } = useAuth();
-  const { balances, positions, refresh, addPending } = useAccount();
+  const { authenticated: isConnected, login } = useAuth();
+  const { cfg, terms, prices, scan, keys, acct, wallet, nodeDown, unlock, unlocking, refresh, explorerTx } = useAccount();
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<Kind>("market");
   const [levPick, setLev] = useState(100);
   const [levOpen, setLevOpen] = useState(false);
+  const [walletOpen, setWalletOpen] = useState<View | null>(null);
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
   const [inUsd, setInUsd] = useState(true);
-  const pay: Pay = "HYPE"; // deposits are HYPE on Elysium only
-  const [tpsl, setTpsl] = useState(false);
-  const [tp, setTp] = useState("");
-  const [sl, setSl] = useState("");
-  const [quote, setQuote] = useState<{ key: string; q: Quote | null; err: string | null } | null>(null);
-  const [flow, setFlow] = useState<{ stage: string; error: string | null } | null>(null);
+  const [flow, setFlow] = useState<{ stage: string; error: string | null; tx?: string | null } | null>(null);
 
+  const idx = marketIndex(market.id);
   const base = market.label.split("/")[0];
   const szDec = ctx?.szDecimals ?? 4;
-  const mark = ctx?.markPx ?? 0;
+  const oracle = prices && idx >= 0 ? px8(BigInt(prices.prices[idx])) : 0;
+  const mark = ctx?.markPx || oracle;
   const mid = ctx?.midPx ?? mark;
 
-  const entry = kind === "limit" && Number(price) > 0 ? Number(price) : mark;
+  const entry = kind === "limit" && Number(price) > 0 ? Number(price) : oracle || mark;
   const amt = Number(amount) || 0;
   const notional = inUsd ? amt : amt * entry;
   const coinSize = entry ? notional / entry : 0;
-  const minLev = terms?.minLev ?? 1;
   const maxLev = terms?.maxLev ?? 1000;
-  const lev = Math.min(maxLev, Math.max(minLev, levPick));
+  const lev = Math.min(maxLev, Math.max(1, levPick));
   const margin = notional / lev;
-  const thr = terms ? liqThresholdP(terms, lev) : 80;
-  const move = thr / 100 / lev;
+  const collateral = BigInt(Math.floor(margin * 1e6));
+  const size = collateral * BigInt(lev);
+  const cap = terms ? Number(maxLeverage(size, terms.tiers)) : maxLev;
+  const move = Math.max(0, 1 / lev - (terms?.mm ?? 0));
   const liq = entry && notional ? (side === "long" ? entry * (1 - move) : entry * (1 + move)) : 0;
-  const openFeeP = terms?.openFeeP ?? 0;
-  const closeFeeP = terms?.closeFeeP ?? 0;
-  const fee = (notional * openFeeP) / 100;
-  const belowMin = terms?.minPositionUsd != null && notional > 0 && notional < terms.minPositionUsd;
+  const feeP = terms?.feeP ?? 0;
+  const fee = (notional * feeP) / 100;
+  const relayFee = cfg ? BigInt(cfg.relayFee.open) : 0n;
 
-  const hype = balances?.elysium.gas ?? 0;
-  const spendableUsd = Math.max(0, hype - 0.003) * (hypeUsd ?? 0);
-  const marginUsed = positions.reduce((t, p) => t + p.margin, 0);
-
-  // live quote: what this order takes from the Elysium balance
-  const quoteKey = `${market.id}:${margin.toFixed(4)}:${pay}`;
-  useEffect(() => {
-    if (!isConnected || !address || preview || !(margin > 0)) return;
-    let cancelled = false;
-    const t = window.setTimeout(async () => {
-      try {
-        const q = await quoteOpen(address, market, margin, pay);
-        if (!cancelled) setQuote({ key: quoteKey, q, err: null });
-      } catch (e) {
-        if (!cancelled) setQuote({ key: quoteKey, q: null, err: (e as Error).message });
-      }
-    }, 450);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(t);
-    };
-  }, [quoteKey, isConnected, address, preview, margin, market, pay]);
-  const live = quote?.key === quoteKey ? quote : null;
+  const note = acct?.cash[0];
+  const spendable = note && note.amount > relayFee ? usd6(note.amount - relayFee) : 0;
+  const marginUsed = acct ? acct.positions.reduce((t, p) => t + usd6(p.collateral), 0) : 0;
 
   const sideColor = side === "long" ? "var(--long)" : "var(--short)";
   const clean = (v: string) => v.replace(/[^0-9.]/g, "");
@@ -100,50 +75,35 @@ export default function OrderForm({
   };
 
   async function submit() {
-    if (preview || !address) return;
-    setFlow({ stage: "preparing", error: null });
+    if (preview || !cfg || !scan || !keys || !note || !prices) return;
+    setFlow({ stage: "Sealing your order", error: null });
     try {
-      await openPosition(
-        address,
-        walletFor,
-        {
-          market,
-          side,
-          marginUsd: margin,
-          leverage: lev,
-          payAsset: pay,
-          takeProfit: tpsl && Number(tp) > 0 ? Number(tp) : undefined,
-          stopLoss: tpsl && Number(sl) > 0 ? Number(sl) : undefined,
-        },
-        (stage) => setFlow({ stage, error: null }),
-      );
-      setFlow({ stage: "done", error: null });
-      addPending({ marketId: market.id, isLong: side === "long", margin, leverage: lev });
+      const p = BigInt(prices.prices[idx]);
+      const limit = side === "long" ? (p * 101n) / 100n : (p * 99n) / 100n; // 1% slippage on the oracle
+      const r = await openPrivate(keys, cfg, scan, note, { market: BigInt(idx), isLong: side === "long" ? 1n : 0n, size, collateral, limit }, (stage) => setFlow({ stage, error: null }));
+      setFlow({ stage: "done", error: null, tx: explorerTx(r.txHash) });
       setAmount("");
       refresh();
-      window.setTimeout(refresh, 6000);
     } catch (e) {
-      const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? "Something went wrong.";
-      setFlow((f) => ({ stage: f?.stage ?? "preparing", error: msg.split("\n")[0] }));
+      setFlow((f) => ({ stage: f?.stage ?? "Sealing your order", error: errText(e) }));
       refresh();
     }
   }
 
-  const payLabel = live?.q
-    ? live.q.payAmount === 0
-      ? "Uses collateral already in your account"
-      : `${live.q.payAmount.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${pay} (${fmtUsd(live.q.payUsd)})`
-    : live?.err ?? null;
-  const cantAfford = Boolean(live?.q && live.q.payAmount > 0 && live.q.payUsd > spendableUsd + 0.01);
-
   let cta: { label: string; disabled: boolean; onClick?: () => void; style: "paper" | "side" | "muted" };
-  if (!isConnected) cta = { label: "Log in to trade", disabled: false, onClick: () => !preview && login(), style: "paper" };
-  else if (terms && !terms.open) cta = { label: "Market closed", disabled: true, style: "muted" };
+  if (!isConnected) cta = { label: "Connect wallet", disabled: false, onClick: () => !preview && login(), style: "paper" };
+  else if (nodeDown || !cfg) cta = { label: nodeDown ? "Network unavailable, retrying" : "Connecting…", disabled: true, style: "muted" };
+  else if (!keys) cta = { label: unlocking ? "Opening private account…" : "Open private account", disabled: unlocking, onClick: () => void unlock(), style: "paper" };
+  else if (!acct) cta = { label: "Loading private balance…", disabled: true, style: "muted" };
+  else if (acct.balance === 0n)
+    cta = wallet && wallet.usdc > 0n
+      ? { label: "Shield to trade", disabled: false, onClick: () => setWalletOpen("shield"), style: "paper" }
+      : { label: "Deposit to trade", disabled: false, onClick: () => setWalletOpen("deposit"), style: "paper" };
   else if (!amt) cta = { label: "Enter an amount", disabled: true, style: "muted" };
   else if (kind === "limit") cta = { label: "Limit orders coming soon", disabled: true, style: "muted" };
-  else if (belowMin) cta = { label: `Min order ${fmtUsd(terms!.minPositionUsd!)}`, disabled: true, style: "muted" };
-  else if (cantAfford) cta = { label: `Not enough ${pay}`, disabled: true, style: "muted" };
-  else if (!mark || !live?.q) cta = { label: live?.err ? "Unavailable right now" : "Getting price…", disabled: true, style: "muted" };
+  else if (idx < 0 || !oracle) cta = { label: "Getting price…", disabled: true, style: "muted" };
+  else if (lev > cap) cta = { label: `Max ${cap}x at this size`, disabled: true, style: "muted" };
+  else if (margin > spendable) cta = { label: "Not enough private balance", disabled: true, style: "muted" };
   else cta = { label: `${side === "long" ? "Buy / Long" : "Sell / Short"} ${market.label}`, disabled: false, onClick: () => void submit(), style: "side" };
 
   return (
@@ -231,14 +191,12 @@ export default function OrderForm({
 
         <div className="rounded-lg border border-[var(--line)] p-2.5">
           <div className="flex items-center justify-between gap-3 text-[12.5px]">
-            <span className="shrink-0 text-[var(--mist)]">You pay</span>
-            <span className="truncate text-right tabular-nums text-[var(--paper)]">{margin > 0 && isConnected ? payLabel ?? "…" : "—"}</span>
+            <span className="shrink-0 text-[var(--mist)]">Margin</span>
+            <span className="truncate text-right tabular-nums text-[var(--paper)]">{margin > 0 ? fmtUsd(margin) : "—"}</span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[12px]">
-            <span className="text-[var(--dim)]">Balance</span>
-            <span className="tabular-nums text-[var(--dim)]">
-              {isConnected && balances ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })} HYPE` : "—"}
-            </span>
+            <span className="text-[var(--dim)]">Private balance</span>
+            <span className="tabular-nums text-[var(--dim)]">{acct ? fmtUsd(usd6(acct.balance)) : "—"}</span>
           </div>
         </div>
 
@@ -247,10 +205,9 @@ export default function OrderForm({
             <button
               key={p}
               type="button"
-              disabled={!spendableUsd}
+              disabled={!spendable}
               onClick={() => {
-                // leave ~3% for conversion costs
-                const usd = spendableUsd * 0.97 * lev * (p / 100);
+                const usd = Math.floor(spendable * (p / 100) * 100) / 100 * lev;
                 setAmount(inUsd ? usd.toFixed(2) : entry ? (usd / entry).toFixed(szDec) : "");
               }}
               className="h-8 rounded-md bg-[var(--raised)]/70 text-[12px] text-[var(--mist)] transition-colors enabled:hover:text-[var(--paper)] disabled:cursor-not-allowed"
@@ -259,31 +216,6 @@ export default function OrderForm({
             </button>
           ))}
         </div>
-
-        <label className="flex cursor-pointer items-center gap-2.5 text-[var(--mist)] hover:text-[var(--paper)]">
-          <input type="checkbox" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} className="h-4 w-4 accent-[var(--stone)]" />
-          Take profit / Stop loss
-        </label>
-
-        {tpsl ? (
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { label: "Take profit", value: tp, set: setTp },
-              { label: "Stop loss", value: sl, set: setSl },
-            ].map((f) => (
-              <label key={f.label} className="rounded-xl border border-[var(--line)] px-3 py-2 focus-within:border-[var(--mist)]">
-                <span className="text-[12px] text-[var(--mist)]">{f.label}</span>
-                <input
-                  inputMode="decimal"
-                  placeholder="Price"
-                  value={f.value}
-                  onChange={(e) => f.set(clean(e.target.value))}
-                  className="mt-0.5 w-full bg-transparent text-[15px] text-[var(--paper)] outline-none placeholder:text-[var(--dim)]"
-                />
-              </label>
-            ))}
-          </div>
-        ) : null}
 
         <button
           type="button"
@@ -307,29 +239,40 @@ export default function OrderForm({
           <Line label="Order value" value={fmtUsd(notional)} />
           <Line label="Margin" value={fmtUsd(margin)} />
           <Line label="Est. liquidation" value={liq ? fmtPx(liq, szDec) : "—"} />
-          <Line label={`Open fee (${openFeeP.toFixed(3)}%)`} value={fmtUsd(fee)} />
-          <Line label="Close fee" value={`${closeFeeP.toFixed(3)}%`} />
-          {terms?.minPositionUsd != null ? <Line label="Min order" value={fmtUsd(terms.minPositionUsd)} /> : null}
+          <Line label={`Trading fee (${feeP.toFixed(3)}%)`} value={fmtUsd(fee)} />
+          <Line label="Relayer fee" value={fmtUsd(usd6(relayFee))} />
           <Line label="Max leverage" value={`${maxLev}x`} />
         </div>
       </div>
 
       <div className="space-y-2 border-t border-[var(--line)] p-3">
-        <p className="text-[14px] font-medium text-[var(--paper)]">Account</p>
-        <Line label="HYPE" value={isConnected && balances ? `${hype.toLocaleString("en-US", { maximumFractionDigits: 4 })}${hypeUsd ? ` (${fmtUsd(hype * hypeUsd)})` : ""}` : "—"} />
-        <Line label="Margin in positions" value={isConnected ? fmtUsd(marginUsed) : "—"} />
-        <p className="pt-1 text-[12px] leading-[1.5] text-[var(--dim)]">Chart and prices from Hyperliquid. Orders fill at the oracle price within 1% slippage.</p>
+        <p className="text-[14px] font-medium text-[var(--paper)]">Private account</p>
+        <Line label="Balance" value={isConnected && acct ? fmtUsd(usd6(acct.balance)) : "—"} />
+        <Line label="Margin in positions" value={isConnected && acct ? fmtUsd(marginUsed) : "—"} />
+        <p className="pt-1 text-[12px] leading-[1.5] text-[var(--dim)]">
+          Orders are sealed in this browser and sent by a relayer. Nobody sees your size, side or leverage. Orders fill at the oracle price in the next batch, within 1% slippage.
+        </p>
       </div>
 
-      {flow ? <FlowModal title={`${side === "long" ? "Long" : "Short"} ${market.label} · ${lev}x`} stage={flow.stage} error={flow.error} onClose={() => setFlow(null)} /> : null}
+      {flow ? (
+        <FlowModal
+          title={`${side === "long" ? "Long" : "Short"} ${market.label} · ${lev}x`}
+          stage={flow.stage}
+          error={flow.error}
+          done="Sealed order sent. It fills in the next batch, usually within a minute, and then shows under Positions."
+          tx={flow.tx}
+          onClose={() => setFlow(null)}
+        />
+      ) : null}
+      {walletOpen ? <WalletModal initial={walletOpen} onClose={() => setWalletOpen(null)} /> : null}
 
       {levOpen ? (
         <LeverageModal
           market={market}
           value={lev}
-          min={minLev}
+          min={1}
           max={maxLev}
-          liqAt={(l) => (terms ? liqThresholdP(terms, l) : 80)}
+          liqAt={(l) => liqLossP(terms, l)}
           onClose={() => setLevOpen(false)}
           onConfirm={(v) => {
             setLev(v);

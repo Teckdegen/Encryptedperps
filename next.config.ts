@@ -1,33 +1,37 @@
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV !== "production";
+/** Private perps testnet node (Railway). */
+const testnetNode = new URL(process.env.NEXT_PUBLIC_TESTNET_NODE_URL || "https://testnet-operators-production.up.railway.app").origin;
 
 /**
- * Content Security Policy. Covers Privy (auth iframe, embedded-wallet RPC, captcha),
- * WalletConnect / Reown, Hyperliquid market data, and the chains we execute on.
- * Privy production checklist: https://docs.privy.io/security/implementation-guide/content-security-policy
+ * Content Security Policy. Covers WalletConnect / Reown (wallet connection), Hyperliquid
+ * market data, and the chain the private perps run on.
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${dev ? " 'unsafe-eval'" : ""}`,
+  // wasm-unsafe-eval: the private perps prover compiles WebAssembly in the browser
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com https://fonts.reown.com",
   "img-src 'self' data: blob: https:",
   [
     "connect-src 'self'",
-    "https://auth.privy.io https://*.rpc.privy.systems https://explorer-api.walletconnect.com",
-    "wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org",
+    "https://explorer-api.walletconnect.com",
+    "wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://cca-lite.coinbase.com",
     "https://*.walletconnect.com https://*.walletconnect.org wss://*.walletconnect.com wss://*.walletconnect.org",
     "https://*.reown.com https://*.web3modal.org",
     "https://api.hyperliquid.xyz wss://api.hyperliquid.xyz",
-    "https://rpc.monad.xyz https://arb1.arbitrum.io https://rpc.elysium.kinetiq.xyz https://rpc.mainnet.chain.robinhood.com",
-    "https://api.relay.link https://backend-arbitrum.gains.trade https://backend-global.gains.trade https://backend-pricing.eu.gains.trade https://service.leverup.xyz https://rpc1.monad.xyz",
+    "https://rpc.elysium.kinetiq.xyz https://rpc.mainnet.chain.robinhood.com",
+    `https://testnet-rpc.elysium.kinetiq.xyz ${testnetNode}`,
+    // local chain for development only
+    dev ? "http://127.0.0.1:8545 http://localhost:8545" : "",
     dev ? "ws://localhost:* http://localhost:*" : "",
   ]
     .filter(Boolean)
     .join(" "),
-  "frame-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://*.reown.com",
-  "child-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org",
+  "frame-src https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://*.reown.com",
+  "child-src https://verify.walletconnect.com https://verify.walletconnect.org",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

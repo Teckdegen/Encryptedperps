@@ -17,8 +17,8 @@ const LAYERS = [
   },
   {
     edge: "Wallet",
-    title: "Wallet secured by Privy",
-    body: "You sign in with email and get your own wallet, secured by Privy. Only you can sign from it, with no seed phrase and no popups. At no point do your funds sit in an account Encrypted Finance controls.",
+    title: "Your own wallet",
+    body: "You connect the wallet you already use, in your browser or on your phone through WalletConnect. Only you can sign from it. At no point do your funds sit in an account Encrypted Finance controls.",
   },
   {
     edge: "Infrastructure",

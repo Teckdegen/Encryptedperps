@@ -3,13 +3,19 @@
 import QRCode from "qrcode";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { isAddress } from "viem";
 import { useAuth } from "../../../lib/auth";
-import { sendOnElysium } from "../../../lib/exec/flow";
-import { useAccount } from "./account";
+import { chainOf, claimFaucet, GAS_FAUCET_URL, shield, unshield } from "../../../lib/testnet/client";
+import { useAccount, usd6 } from "./account";
 import { themeVars } from "./theme";
 
 const fmt$ = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const toUnits = (s: string) => {
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? BigInt(Math.round(n * 1e6)) : 0n;
+};
+export const errText = (e: unknown) => ((e as { shortMessage?: string }).shortMessage ?? (e instanceof Error ? e.message : String(e))).split("\n")[0].slice(0, 220);
 
 export function Modal({ title, onClose, onBack, children }: { title?: string; onClose: () => void; onBack?: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -55,30 +61,45 @@ export function Modal({ title, onClose, onBack, children }: { title?: string; on
   );
 }
 
-type Asset = "HYPE";
+export type View = "home" | "deposit" | "shield" | "unshield";
 
-/** Elysium wallet: balance, Send, Receive. Everything the user holds lives on Elysium. */
-export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd: number | null }) {
-  const { address, email, logout, walletFor } = useAuth();
-  const { balances, refresh } = useAccount();
-  const [view, setView] = useState<"home" | "receive" | "send">("home");
+/**
+ * Funds. The wallet holds USDC publicly; the private balance is notes only this browser can
+ * open. Deposit (shield) is the one action the wallet signs; trading and withdrawing go through
+ * the relayer, so the wallet never shows up again.
+ */
+export function WalletModal({ onClose, initial = "home" }: { onClose: () => void; initial?: View }) {
+  const { address, email, logout } = useAuth();
+  const { cfg, acct, wallet, keys, unlock, unlocking, unlockError, pc, signer, refresh, explorerTx } = useAccount();
+  const [view, setView] = useState<View>(initial);
+  const [flow, setFlow] = useState<{ title: string; stage: string; error: string | null; done?: string; tx?: string | null } | null>(null);
   if (!address) return null;
 
-  const hype = balances?.elysium.gas ?? 0;
-  const total = hypeUsd ? hype * hypeUsd : 0;
+  const priv = acct ? usd6(acct.balance) : null;
+  const pub = wallet ? usd6(wallet.usdc) : null;
 
-  if (view === "receive") return <ReceiveView address={address} onBack={() => setView("home")} onClose={onClose} />;
-  if (view === "send")
-    return (
-      <SendView
-        balances={{ HYPE: hype }}
-        hypeUsd={hypeUsd}
-        onBack={() => setView("home")}
-        onClose={onClose}
-        onSent={() => refresh()}
-        send={async (asset, to, amount) => ({ hash: await sendOnElysium(walletFor, asset, to, amount) })}
-      />
-    );
+  const run = async (title: string, fn: (step: (s: string) => void) => Promise<string | undefined>, done: string) => {
+    setFlow({ title, stage: "Starting", error: null });
+    try {
+      const tx = await fn((stage) => setFlow({ title, stage, error: null }));
+      setFlow({ title, stage: "done", error: null, done, tx: tx ? explorerTx(tx) : null });
+      refresh();
+    } catch (e) {
+      setFlow((f) => ({ title, stage: f?.stage ?? "Starting", error: errText(e) }));
+    }
+  };
+
+  const faucet = () =>
+    run("USDC", async (step) => {
+      if (!cfg || !pc) throw new Error("Still connecting to the network.");
+      step("Claiming from the faucet");
+      return claimFaucet(await signer(), pc, cfg, address);
+    }, "1,000 USDC is in your wallet. Shield it to trade privately.");
+
+  if (flow) return <FlowModal title={flow.title} stage={flow.stage} error={flow.error} done={flow.done} tx={flow.tx} onClose={() => (setFlow(null), flow.done ? setView("home") : null)} />;
+  if (view === "deposit") return <DepositView onBack={() => setView("home")} onClose={onClose} onShield={() => setView("shield")} />;
+  if (view === "shield") return <ShieldView onBack={() => setView("home")} onClose={onClose} run={run} />;
+  if (view === "unshield") return <UnshieldView onBack={() => setView("home")} onClose={onClose} run={run} />;
 
   return (
     <Modal onClose={onClose}>
@@ -93,45 +114,255 @@ export function WalletModal({ onClose, hypeUsd }: { onClose: () => void; hypeUsd
       </div>
 
       <p className="mt-6 text-[52px] leading-none font-medium tracking-[-0.03em] tabular-nums">
-        {balances ? (
+        {priv != null ? (
           <>
-            ${Math.floor(total).toLocaleString("en-US")}
-            <span className="text-[var(--mist)]">.{(total % 1).toFixed(2).slice(2)}</span>
+            ${Math.floor(priv).toLocaleString("en-US")}
+            <span className="text-[var(--mist)]">.{(priv % 1).toFixed(2).slice(2)}</span>
           </>
         ) : (
           <span className="text-[var(--mist)]">…</span>
         )}
       </p>
-      <p className="mt-2 text-[13px] text-[var(--mist)]">Balance on Elysium</p>
+      <p className="mt-2 text-[13px] text-[var(--mist)]">Private balance. Only you can see it.</p>
+      {acct && acct.cash.length > 1 ? (
+        <p className="mt-1 text-[12px] text-[var(--dim)]">Held in {acct.cash.length} notes. One order can use up to {fmt$(usd6(acct.cash[0].amount))}.</p>
+      ) : null}
 
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <BigButton label="Send" onClick={() => setView("send")} icon={<path d="M3 13 13 3M6 3h7v7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />} />
-        <BigButton label="Receive" onClick={() => setView("receive")} icon={<path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M3 14h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />} />
+      {!keys ? (
+        <div className="mt-5 rounded-2xl bg-[#1d1d1d] p-4 text-[13px] text-[var(--mist)]">
+          <p>Sign the same message twice in your wallet to open your private account. It is free and sends nothing on chain. The key it makes stays in this browser.</p>
+          {unlockError ? <p className="mt-2 text-[var(--short)]">{unlockError}</p> : null}
+          <button type="button" disabled={unlocking} onClick={() => void unlock()} className="mt-3 h-10 w-full rounded-xl bg-[var(--paper)] text-[13.5px] font-semibold text-[#161616] disabled:opacity-50">
+            {unlocking ? "Opening…" : "Open private account"}
+          </button>
+        </div>
+      ) : null}
+      <div className="mt-6 grid grid-cols-3 gap-2.5">
+        <BigButton label="Deposit" onClick={() => setView("deposit")} icon={<path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M3 14h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />} />
+        <BigButton
+          label="Shield"
+          disabled={!keys}
+          onClick={() => setView("shield")}
+          icon={<path d="M8 1.8 2.8 3.9v3.9c0 3.2 2.2 5.6 5.2 6.4 3-.8 5.2-3.2 5.2-6.4V3.9L8 1.8Z M5.8 8l1.6 1.6 2.9-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />}
+        />
+        <BigButton label="Unshield" disabled={!keys} onClick={() => setView("unshield")} icon={<path d="M3 13 13 3M6 3h7v7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />} />
       </div>
 
       <div className="mt-6 space-y-1">
-        <AssetRow symbol="HYPE" name="Hyperliquid" amount={hype} usd={hypeUsd ? hype * hypeUsd : null} icon="https://app.hyperliquid.xyz/coins/HYPE.svg" />
+        <AssetRow symbol="USDC" name="Wallet, public" amount={pub} icon="https://app.hyperliquid.xyz/coins/USDC.svg" />
+        <AssetRow symbol={cfg && cfg.chainId !== 99801 ? "ETH" : "HYPE"} name="Gas" amount={wallet ? Number(wallet.gas) / 1e18 : null} decimals={5} icon="https://app.hyperliquid.xyz/coins/HYPE.svg" />
       </div>
 
-      <button type="button" onClick={() => (logout(), onClose())} className="mt-6 w-full text-center text-[13px] text-[var(--mist)] hover:text-[var(--paper)]">
-        Log out
+      <button
+        type="button"
+        disabled={!cfg?.faucet.enabled}
+        onClick={() => void faucet()}
+        className="mt-4 h-12 w-full rounded-2xl border border-white/10 text-[14px] font-medium hover:border-white/25 disabled:opacity-40"
+      >
+        Get 1,000 USDC
+      </button>
+      <p className="mt-2 text-center text-[11.5px] text-[var(--dim)]">One claim every 6 hours.</p>
+      <GasHelp />
+
+      <button type="button" onClick={() => (logout(), onClose())} className="mt-5 w-full text-center text-[13px] text-[var(--mist)] hover:text-[var(--paper)]">
+        Disconnect
       </button>
     </Modal>
   );
 }
 
-function BigButton({ label, onClick, icon }: { label: string; onClick: () => void; icon: ReactNode }) {
+type Run = (title: string, fn: (step: (s: string) => void) => Promise<string | undefined>, done: string) => Promise<void>;
+
+/** Receive: the wallet address to send USDC (and gas) to. Shield moves it into the private balance. */
+function DepositView({ onBack, onClose, onShield }: { onBack: () => void; onClose: () => void; onShield: () => void }) {
+  const { address } = useAuth();
+  const { cfg, wallet, keys } = useAccount();
+  const [qr, setQr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (address) void QRCode.toDataURL(address, { margin: 1, width: 560, color: { dark: "#f5f2ee", light: "#141414" }, errorCorrectionLevel: "M" }).then(setQr);
+  }, [address]);
+  if (!address) return null;
+  const network = cfg ? chainOf(cfg).name : "Elysium Testnet";
+  const has = wallet && wallet.usdc > 0n;
   return (
-    <button type="button" onClick={onClick} className="flex h-28 flex-col justify-between rounded-2xl bg-[#222] p-4 text-left transition-colors hover:bg-[#2a2a2a]">
+    <Modal title="Deposit" onBack={onBack} onClose={onClose}>
+      <p className="mt-5 text-[13px] leading-[1.5] text-[var(--mist)]">
+        Send USDC on {network} to your wallet address. It lands in your public wallet; then shield it to trade privately.
+      </p>
+      <div className="relative mx-auto mt-5 w-full max-w-[240px]">
+        {qr ? <img src={qr} alt={`QR code of your ${network} address`} className="w-full rounded-2xl" /> : <div className="aspect-square w-full rounded-2xl bg-[#1d1d1d]" />}
+        <span className="absolute top-1/2 left-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#141414] bg-[#222]">
+          <img src="/logo.png" alt="" aria-hidden className="h-6 w-6" />
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard.writeText(address);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        }}
+        className="mt-5 w-full rounded-2xl border border-white/10 px-4 py-3.5 text-center font-mono text-[14px] leading-[1.5] break-all hover:border-white/25"
+      >
+        {address}
+        <span className="mt-1 block font-sans text-[12px] text-[var(--mist)]">{copied ? "Copied" : "Tap to copy"}</span>
+      </button>
+      <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#1d1d1d] px-4 py-3 text-[13px]">
+        <span className="text-[var(--mist)]">In your wallet</span>
+        <span className="tabular-nums">{wallet ? `${fmt$(usd6(wallet.usdc))} USDC` : "…"}</span>
+      </div>
+      {has && keys ? (
+        <button type="button" onClick={onShield} className="mt-3 h-12 w-full rounded-2xl bg-[var(--paper)] text-[15px] font-semibold text-[#161616] hover:brightness-95">
+          Shield it now
+        </button>
+      ) : null}
+      <GasHelp />
+    </Modal>
+  );
+}
+
+function ShieldView({ onBack, onClose, run }: { onBack: () => void; onClose: () => void; run: Run }) {
+  const { cfg, wallet, keys, pc, signer } = useAccount();
+  const [amount, setAmount] = useState("");
+  const a = toUnits(amount);
+  const max = cfg ? BigInt(cfg.maxDeposit) : 0n;
+  const noGas = !wallet || wallet.gas === 0n;
+  const problem = !a ? "Enter an amount" : !wallet || wallet.usdc < a ? "Not enough USDC in your wallet" : a > max ? `Max ${fmt$(usd6(max))} per shield` : noGas ? "You need HYPE for gas first" : null;
+  const go = () =>
+    run("Shield", async (step) => {
+      if (!cfg || !keys || !pc) throw new Error("Still connecting.");
+      const waitTx = async (hash: `0x${string}`) => {
+        const r = await pc.waitForTransactionReceipt({ hash });
+        if (r.status !== "success") throw new Error("The transaction failed.");
+      };
+      return shield(await signer(), keys, cfg, a, step, waitTx);
+    }, `Shielded ${fmt$(usd6(a))}. It shows in your private balance in a few seconds.`);
+  return (
+    <Modal title="Shield" onBack={onBack} onClose={onClose}>
+      <AmountBox amount={amount} setAmount={setAmount} hint={`Wallet: ${wallet ? fmt$(usd6(wallet.usdc)) : "…"}`} onMax={() => wallet && setAmount(String(usd6(wallet.usdc < max ? wallet.usdc : max)))} />
+      <p className="mt-4 text-[12.5px] leading-[1.5] text-[var(--mist)]">
+        Moves USDC from your wallet into your private balance. This is the one time your wallet shows up on chain. After this every order and unshield is sent by a relayer.
+      </p>
+      <button type="button" disabled={Boolean(problem)} onClick={() => void go()} className="mt-4 h-14 w-full rounded-2xl bg-[var(--paper)] text-[16px] font-semibold text-[#161616] disabled:bg-[#1f1f1f] disabled:text-[var(--mist)]">
+        {problem ?? "Shield"}
+      </button>
+      {noGas ? <GasHelp /> : null}
+    </Modal>
+  );
+}
+
+function UnshieldView({ onBack, onClose, run }: { onBack: () => void; onClose: () => void; run: Run }) {
+  const { address } = useAuth();
+  const { cfg, acct, keys, scan, terms } = useAccount();
+  const [amount, setAmount] = useState("");
+  const [to, setTo] = useState("");
+  const a = toUnits(amount);
+  const fee = cfg ? BigInt(cfg.relayFee.withdraw) : 0n;
+  const note = acct?.cash[0];
+  const dest = (to.trim() || address) as `0x${string}`;
+  const problem = !a ? "Enter an amount" : !note || note.amount < a + fee ? "Not enough private balance" : to.trim() && !isAddress(to.trim()) ? "That address is not valid" : null;
+  const go = () =>
+    run("Unshield", async (step) => {
+      if (!cfg || !keys || !scan || !note) throw new Error("Still connecting.");
+      return (await unshield(keys, cfg, scan, note, a, dest, step)).txHash;
+    }, `Sent ${fmt$(usd6(a))} to ${short(dest)}.`);
+  return (
+    <Modal title="Unshield" onBack={onBack} onClose={onClose}>
+      <AmountBox amount={amount} setAmount={setAmount} hint={`Private: ${acct ? fmt$(usd6(acct.balance)) : "…"}`} onMax={() => note && note.amount > fee && setAmount(String(usd6(note.amount - fee)))} />
+      <input
+        placeholder={`To: ${address ? short(address) : "address"} (your wallet)`}
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
+        className="mt-3 h-14 w-full rounded-2xl bg-[#1f1f1f] px-4 text-[15px] outline-none placeholder:text-[var(--dim)] focus:ring-1 focus:ring-white/20"
+      />
+      <p className="mt-3 text-[12.5px] leading-[1.5] text-[var(--mist)]">
+        Leave the address empty to send to your own wallet. Send to a fresh address and nobody can link it to you. Relayer fee {fmt$(terms?.relayWithdraw ?? 0)}.
+      </p>
+      <button type="button" disabled={Boolean(problem)} onClick={() => void go()} className="mt-4 h-14 w-full rounded-2xl bg-[var(--paper)] text-[16px] font-semibold text-[#161616] disabled:bg-[#1f1f1f] disabled:text-[var(--mist)]">
+        {problem ?? "Unshield"}
+      </button>
+    </Modal>
+  );
+}
+
+function AmountBox({ amount, setAmount, hint, onMax }: { amount: string; setAmount: (v: string) => void; hint: string; onMax: () => void }) {
+  return (
+    <div className="mt-5 rounded-3xl border border-white/10 p-5">
+      <div className="py-6 text-center">
+        <input
+          inputMode="decimal"
+          placeholder="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+          className="w-full bg-transparent text-center text-[48px] leading-none font-medium tracking-[-0.03em] outline-none placeholder:text-[var(--dim)]"
+          aria-label="Amount in USDC"
+        />
+        <p className="mt-2 text-[13px] text-[var(--dim)]">USDC</p>
+      </div>
+      <div className="flex items-center justify-between border-t border-white/10 pt-4 text-[13px] text-[var(--mist)]">
+        <span>{hint}</span>
+        <button type="button" onClick={onMax} className="rounded-md bg-[#262626] px-2.5 py-1 text-[12px] text-[var(--paper)]">Max</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * How to get gas. We send USDC only; the gas token comes from the network's own faucet.
+ * Only the shield needs it: orders and unshields are sent by the relayer.
+ */
+function GasHelp() {
+  const { cfg, wallet } = useAccount();
+  const { address } = useAuth();
+  const [copied, setCopied] = useState(false);
+  if (!cfg || !address) return null;
+  const local = cfg.chainId !== 99801;
+  const empty = !wallet || wallet.gas === 0n;
+  return (
+    <div className={`mt-4 rounded-2xl p-4 text-[12.5px] leading-[1.5] ${empty ? "bg-[#2a2216] text-[#f0d9b5]" : "bg-[#1d1d1d] text-[var(--mist)]"}`}>
+      <p className="font-medium text-[var(--paper)]">{empty ? `You need ${local ? "ETH" : "HYPE"} for gas` : "Gas"}</p>
+      {local ? (
+        <p className="mt-1">On the local chain, send ETH to your address from a hardhat account.</p>
+      ) : (
+        <>
+          <p className="mt-1">
+            Gas on this network is paid in HYPE. Get it free from the Elysium testnet faucet: paste your address there and claim. You only need gas once, to shield. Orders and unshields are sent by the relayer.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(address);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              }}
+              className="h-9 flex-1 rounded-lg border border-white/10 text-[12.5px] text-[var(--paper)] hover:border-white/25"
+            >
+              {copied ? "Copied" : "Copy my address"}
+            </button>
+            <a href={GAS_FAUCET_URL} target="_blank" rel="noopener noreferrer" className="grid h-9 flex-1 place-items-center rounded-lg bg-[var(--paper)] text-[12.5px] font-semibold text-[#161616] hover:brightness-95">
+              Open gas faucet
+            </a>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BigButton({ label, onClick, icon, disabled = false }: { label: string; onClick: () => void; icon: ReactNode; disabled?: boolean }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="flex h-24 flex-col justify-between rounded-2xl bg-[#222] p-3.5 text-left transition-colors enabled:hover:bg-[#2a2a2a] disabled:opacity-40">
       <svg viewBox="0 0 16 16" className="h-6 w-6 text-[var(--paper)]" aria-hidden>
         {icon}
       </svg>
-      <span className="text-[17px] font-medium">{label}</span>
+      <span className="text-[15px] font-medium">{label}</span>
     </button>
   );
 }
 
-function AssetRow({ symbol, name, amount, usd, icon }: { symbol: string; name: string; amount: number; usd: number | null; icon: string }) {
+function AssetRow({ symbol, name, amount, icon, decimals = 2 }: { symbol: string; name: string; amount: number | null; icon: string; decimals?: number }) {
   return (
     <div className="flex items-center gap-3 rounded-xl px-2 py-2.5">
       <img src={icon} alt="" aria-hidden className="h-9 w-9 rounded-full" />
@@ -139,228 +370,44 @@ function AssetRow({ symbol, name, amount, usd, icon }: { symbol: string; name: s
         <p className="text-[14.5px] font-medium">{symbol}</p>
         <p className="text-[12px] text-[var(--mist)]">{name}</p>
       </div>
-      <div className="text-right tabular-nums">
-        <p className="text-[14.5px]">{amount.toLocaleString("en-US", { maximumFractionDigits: 4 })}</p>
-        <p className="text-[12px] text-[var(--mist)]">{usd == null ? "—" : fmt$(usd)}</p>
-      </div>
+      <p className="text-right text-[14.5px] tabular-nums">{amount == null ? "…" : amount.toLocaleString("en-US", { maximumFractionDigits: decimals })}</p>
     </div>
   );
 }
 
-const HYDE_URL = "https://hydelayer.xyz";
-
-function ReceiveView({ address, onBack, onClose }: { address: string; onBack: () => void; onClose: () => void }) {
-  const [mode, setMode] = useState<"direct" | "private">("direct");
-  const [qr, setQr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    void QRCode.toDataURL(address, { margin: 1, width: 560, color: { dark: "#f5f2ee", light: "#141414" }, errorCorrectionLevel: "M" }).then(setQr);
-  }, [address]);
-  const copy = () => {
-    void navigator.clipboard.writeText(address);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  };
-  const addressButton = (
-    <button
-      type="button"
-      onClick={copy}
-      className="mt-5 w-full rounded-2xl border border-white/10 px-4 py-4 text-center font-mono text-[15px] leading-[1.5] break-all hover:border-white/25"
-    >
-      {address}
-      <span className="mt-1 block font-sans text-[12px] text-[var(--mist)]">{copied ? "Copied" : "Tap to copy"}</span>
-    </button>
-  );
-  return (
-    <Modal title="Receive" onBack={onBack} onClose={onClose}>
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-[#1d1d1d] p-1 text-[13.5px]" role="tablist" aria-label="Deposit method">
-        {(["direct", "private"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mode === m}
-            onClick={() => setMode(m)}
-            className={`h-9 rounded-lg transition-colors ${mode === m ? "bg-[#2c2c2c] text-[var(--paper)]" : "text-[var(--mist)] hover:text-[var(--paper)]"}`}
-          >
-            {m === "direct" ? "Direct" : "Private"}
-          </button>
-        ))}
-      </div>
-
-      {mode === "direct" ? (
-        <>
-          <p className="mt-5 text-[22px] font-medium">Elysium address</p>
-          <p className="mt-1 text-[13px] text-[var(--mist)]">Send HYPE on the Elysium network only. Other tokens or networks are not supported.</p>
-          <div className="relative mx-auto mt-5 w-full max-w-[280px]">
-            {qr ? <img src={qr} alt="QR code of your Elysium address" className="w-full rounded-2xl" /> : <div className="aspect-square w-full rounded-2xl bg-[#1d1d1d]" />}
-            <span className="absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#141414] bg-[#222]">
-              <img src="/logo.png" alt="" aria-hidden className="h-7 w-7" />
-            </span>
-          </div>
-          {addressButton}
-        </>
-      ) : (
-        <>
-          <p className="mt-5 text-[22px] font-medium">Fund privately</p>
-          <p className="mt-1 text-[13px] leading-[1.5] text-[var(--mist)]">
-            Powered by HYDE, the private layer of Elysium. Your HYPE passes through HYDE&apos;s private pool, so nothing on-chain links this
-            balance to the wallet you funded it from.
-          </p>
-          <ol className="mt-5 space-y-4 text-[13.5px] leading-[1.5]">
-            <li className="flex gap-3">
-              <span className="font-mono text-[var(--mist)]">01</span>
-              <span>
-                Open HYDE and add HYPE from your main wallet. Deposits come in fixed sizes: 1, 10, 100 or 1,000 HYPE.
-              </span>
-            </li>
-            <li className="flex gap-3">
-              <span className="font-mono text-[var(--mist)]">02</span>
-              <span>Once it shows as ready in your private balance, withdraw HYPE to your Encrypted Finance address below.</span>
-            </li>
-            <li className="flex gap-3">
-              <span className="font-mono text-[var(--mist)]">03</span>
-              <span>It lands here as HYPE, ready to trade. HYDE charges 0.3% on withdrawals.</span>
-            </li>
-          </ol>
-          {addressButton}
-          <a
-            href={HYDE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 flex h-12 w-full items-center justify-center rounded-2xl bg-[var(--paper)] text-[14.5px] font-semibold text-[#161616] transition-[filter] hover:brightness-95"
-          >
-            Open HYDE
-          </a>
-          <p className="mt-3 text-[11.5px] leading-[1.5] text-[var(--dim)]">
-            HYDE is a separate service. Your HYDE balance is tied to the wallet you sign in with there, so keep access to it. For the best privacy,
-            wait a while between depositing and withdrawing, and avoid unusual amounts.
-          </p>
-        </>
-      )}
-    </Modal>
-  );
-}
-
-function SendView({
-  balances,
-  hypeUsd,
-  onBack,
-  onClose,
-  onSent,
-  send,
-}: {
-  balances: Record<Asset, number>;
-  hypeUsd: number | null;
-  onBack: () => void;
-  onClose: () => void;
-  onSent: () => void;
-  send: (asset: Asset, to: string, amount: number) => Promise<{ hash: string }>;
-}) {
-  const asset: Asset = "HYPE";
-  const [amount, setAmount] = useState("");
-  const [to, setTo] = useState("");
-  const [state, setState] = useState<{ busy: boolean; msg: string; error: boolean }>({ busy: false, msg: "", error: false });
-  const n = Number(amount) || 0;
-  const price = hypeUsd ?? 0;
-  const validTo = /^0x[0-9a-fA-F]{40}$/.test(to.trim());
-  const tooMuch = n > balances.HYPE - 0.003; // keep a little HYPE for gas
-  const label = !n ? "Enter an amount" : tooMuch ? `Not enough ${asset}` : !validTo ? "Enter an address" : state.busy ? "Sending…" : `Send ${asset}`;
-
-  const go = async () => {
-    setState({ busy: true, msg: "", error: false });
-    try {
-      await send(asset, to.trim(), n);
-      setState({ busy: false, msg: `Sent ${n} ${asset}.`, error: false });
-      setAmount("");
-      onSent();
-    } catch (e) {
-      const msg = (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? "Send failed.";
-      setState({ busy: false, msg: msg.split("\n")[0], error: true });
-    }
-  };
-
-  return (
-    <Modal title="Send crypto" onBack={onBack} onClose={onClose}>
-      <div className="mt-5 rounded-3xl border border-white/10 p-5">
-        <p className="text-[18px] font-medium">You’re sending</p>
-        <div className="py-8 text-center">
-          <p className="text-[56px] leading-none font-medium tracking-[-0.03em] text-[var(--paper)] tabular-nums">{fmt$(n * price)}</p>
-          <input
-            inputMode="decimal"
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-            className="mt-4 w-full bg-transparent text-center text-[22px] text-[var(--mist)] outline-none placeholder:text-[var(--dim)]"
-            aria-label={`Amount in ${asset}`}
-          />
-          <p className="text-[13px] text-[var(--dim)]">{asset}</p>
-        </div>
-        <div className="flex gap-2 border-t border-white/10 pt-4">
-          <div className="flex flex-1 items-center gap-2 rounded-xl bg-[#262626] px-3 py-2.5">
-            <img src="https://app.hyperliquid.xyz/coins/HYPE.svg" alt="" aria-hidden className="h-7 w-7 rounded-full" />
-            <span>
-              <span className="block text-[14px] font-medium">HYPE</span>
-              <span className="block text-[11.5px] text-[var(--mist)]">Balance: {balances.HYPE.toLocaleString("en-US", { maximumFractionDigits: 4 })}</span>
-            </span>
-          </div>
-        </div>
-      </div>
-      <input
-        placeholder="To: wallet address (Elysium)"
-        value={to}
-        onChange={(e) => setTo(e.target.value)}
-        className="mt-3 h-14 w-full rounded-2xl bg-[#1f1f1f] px-4 text-[15px] outline-none placeholder:text-[var(--dim)] focus:ring-1 focus:ring-white/20"
-      />
-      <button
-        type="button"
-        disabled={!n || tooMuch || !validTo || state.busy}
-        onClick={() => void go()}
-        className="mt-3 h-14 w-full rounded-2xl bg-[var(--paper)] text-[16px] font-semibold text-[#161616] disabled:bg-[#1f1f1f] disabled:text-[var(--mist)]"
-      >
-        {label}
-      </button>
-      {state.msg ? <p className={`mt-3 text-center text-[13px] ${state.error ? "text-[var(--short)]" : "text-[var(--long)]"}`}>{state.msg}</p> : null}
-    </Modal>
-  );
-}
-
-/** Order progress. Deliberately simple: the user only sees preparing → placing → done. */
-export function FlowModal({ title, stage, error, onClose }: { title: string; stage: string; error: string | null; onClose: () => void }) {
-  const steps = [
-    { id: "preparing", label: "Preparing order" },
-    { id: "placing", label: "Placing order" },
-  ];
-  const order = ["preparing", "placing", "done"];
-  const at = order.indexOf(stage);
-  const done = stage === "done";
+/** Progress of one private action: the step it is on, then done or the error. */
+export function FlowModal({ title, stage, error, done, tx, onClose }: { title: string; stage: string; error: string | null; done?: string; tx?: string | null; onClose: () => void }) {
+  const finished = stage === "done";
   return (
     <Modal title={title} onClose={onClose}>
-      <ol className="mt-5 space-y-3">
-        {steps.map((s, i) => {
-          const status = error && at === i ? "error" : at > i ? "done" : at === i ? "active" : "todo";
-          return (
-            <li key={s.id} className="flex items-center gap-3 text-[14px]">
-              <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] ${
-                  status === "done" ? "bg-[var(--long)] text-[#0f0f0f]" : status === "error" ? "bg-[var(--short)] text-[#0f0f0f]" : status === "active" ? "animate-pulse border-2 border-[var(--paper)]" : "border border-white/15"
-                }`}
-              >
-                {status === "done" ? "✓" : status === "error" ? "!" : ""}
-              </span>
-              <span className={status === "todo" ? "text-[var(--dim)]" : ""}>{s.label}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="mt-6 flex items-center gap-3 text-[14px]">
+        <span
+          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] ${
+            finished ? "bg-[var(--long)] text-[#0f0f0f]" : error ? "bg-[var(--short)] text-[#0f0f0f]" : "animate-pulse border-2 border-[var(--paper)]"
+          }`}
+        >
+          {finished ? "✓" : error ? "!" : ""}
+        </span>
+        <span>{finished ? "Done" : stage}</span>
+      </div>
       {error ? <p className="mt-4 rounded-lg bg-[var(--short)]/10 p-3 text-[13px] text-[var(--short)]">{error}</p> : null}
-      {done ? <p className="mt-4 rounded-lg bg-[var(--long)]/10 p-3 text-[13px] text-[var(--long)]">Order placed. It appears under Positions in a few seconds.</p> : null}
-      {done || error ? (
+      {finished && done ? (
+        <p className="mt-4 rounded-lg bg-[var(--long)]/10 p-3 text-[13px] text-[var(--long)]">
+          {done}
+          {tx ? (
+            <>
+              {" "}
+              <a href={tx} target="_blank" rel="noreferrer" className="underline">View transaction</a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {finished || error ? (
         <button type="button" onClick={onClose} className="mt-4 h-11 w-full rounded-lg bg-[var(--paper)] text-[14px] font-semibold text-[#161616]">
           Close
         </button>
       ) : (
-        <p className="mt-4 text-[12px] text-[var(--dim)]">This usually takes under a minute. Keep this page open.</p>
+        <p className="mt-4 text-[12px] text-[var(--dim)]">The proof is made in this browser. Keep this page open.</p>
       )}
     </Modal>
   );

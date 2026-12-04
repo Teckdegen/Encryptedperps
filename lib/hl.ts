@@ -2,14 +2,12 @@
  * Market DATA comes only from Hyperliquid (public, no key): REST snapshots plus one shared
  * WebSocket for book / trades / candles / asset context / mids. FX pairs come from the
  * HIP-3 "xyz" dex ("xyz:EUR" = EUR/USD, "xyz:JPY" = USD/JPY, "xyz:GBP" = GBP/USD).
- * EXECUTION is routed per market to the venue that allows 1000x (see lib/venues.ts):
- * LeverUp on Monad for BTC/ETH, gTrade on Arbitrum for FX majors.
+ * EXECUTION is private: sealed orders settle in batches on the private perps contract. A
+ * market's position in PERP_MARKETS is its market index on chain (see marketIndex).
  */
 
 export const HL_INFO = "https://api.hyperliquid.xyz/info";
 export const HL_WS = "wss://api.hyperliquid.xyz/ws";
-
-export type VenueId = "leverup" | "gtrade";
 
 export type PerpMarket = {
   /** URL id, e.g. BTCUSD, EURUSD */
@@ -22,18 +20,15 @@ export type PerpMarket = {
   kind: "crypto" | "fx";
   /** Brand colour for the fallback badge */
   color: string;
-  /** where orders execute */
-  venue: VenueId;
-  /** venue's own market reference: LeverUp pair base address, or gTrade pairIndex */
-  venueRef: string | number;
 };
 
+/** Same order as the private perps contract's markets: BTC, ETH, EUR, GBP, JPY. */
 export const PERP_MARKETS: PerpMarket[] = [
-  { id: "BTCUSD", label: "BTC/USD", coin: "BTC", name: "Bitcoin", kind: "crypto", color: "#F7931A", venue: "leverup", venueRef: "0x0000000000000000000000000000000000000003" },
-  { id: "ETHUSD", label: "ETH/USD", coin: "ETH", name: "Ethereum", kind: "crypto", color: "#627EEA", venue: "leverup", venueRef: "0x0000000000000000000000000000000000000004" },
-  { id: "EURUSD", label: "EUR/USD", coin: "xyz:EUR", name: "Euro", kind: "fx", color: "#2F5BD3", venue: "gtrade", venueRef: 21 },
-  { id: "GBPUSD", label: "GBP/USD", coin: "xyz:GBP", name: "British Pound", kind: "fx", color: "#7A3FC1", venue: "gtrade", venueRef: 23 },
-  { id: "USDJPY", label: "USD/JPY", coin: "xyz:JPY", name: "Japanese Yen", kind: "fx", color: "#BC002D", venue: "gtrade", venueRef: 22 },
+  { id: "BTCUSD", label: "BTC/USD", coin: "BTC", name: "Bitcoin", kind: "crypto", color: "#F7931A" },
+  { id: "ETHUSD", label: "ETH/USD", coin: "ETH", name: "Ethereum", kind: "crypto", color: "#627EEA" },
+  { id: "EURUSD", label: "EUR/USD", coin: "xyz:EUR", name: "Euro", kind: "fx", color: "#2F5BD3" },
+  { id: "GBPUSD", label: "GBP/USD", coin: "xyz:GBP", name: "British Pound", kind: "fx", color: "#7A3FC1" },
+  { id: "USDJPY", label: "USD/JPY", coin: "xyz:JPY", name: "Japanese Yen", kind: "fx", color: "#BC002D" },
 ];
 
 /** Official coin / FX icon served by Hyperliquid's app. */
@@ -314,3 +309,6 @@ export function fmtUsd(v: number, compact = false) {
 export function fmtSz(v: number, szDecimals: number) {
   return v.toLocaleString("en-US", { minimumFractionDigits: szDecimals, maximumFractionDigits: szDecimals });
 }
+
+/** The market's index on the private perps contract, or -1. */
+export const marketIndex = (id: string) => PERP_MARKETS.findIndex((m) => m.id === id);

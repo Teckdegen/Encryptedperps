@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ENCRYPT_TOKEN_ADDRESS, ENCRYPT_TOKEN_URL } from "../site";
 
 export const metadata: Metadata = {
   title: "Whitepaper",
   description:
-    "Encrypted Finance: a private ZK order book on Elysium. How the live product works today, what is private and what is not, and the design of the order book.",
+    "Encrypted Finance: a private, post-quantum perpetuals exchange on Elysium. Sealed orders, batch settlement with zero-knowledge proofs, and encryption and signatures built to outlast quantum computers.",
 };
 
 const PDF = "/encrypted-finance-whitepaper.pdf";
@@ -106,46 +105,45 @@ const Defs = () => (
   </defs>
 );
 
-function ExecutionFigure() {
+function SealFigure() {
   return (
-    <svg viewBox="0 0 560 230" className="w-full max-w-[560px]" style={SERIF} role="img" aria-label="Execution flow today">
+    <svg viewBox="0 0 560 200" className="w-full max-w-[560px]" style={SERIF} role="img" aria-label="How an order is sealed">
       <Defs />
-      <Box x={10} y={10} w={140} label="Source wallet" sub="any chain" />
-      <Box x={210} y={10} w={140} label="HYDE" sub="private funding" />
-      <Box x={410} y={10} w={140} label="Trading wallet" sub="HYPE on Elysium" />
-      <Line x1={150} y1={32} x2={208} y2={32} />
-      <Line x1={350} y1={32} x2={408} y2={32} />
-      <Box x={410} y={95} w={140} label="Relay" sub="HYPE to USDC" />
-      <Line x1={480} y1={54} x2={480} y2={93} />
-      <Box x={230} y={175} w={150} label="LeverUp" sub="Monad · BTC, ETH" />
-      <Box x={400} y={175} w={150} label="gTrade" sub="Arbitrum · EUR, GBP, JPY" />
-      <Line x1={455} y1={139} x2={330} y2={173} />
-      <Line x1={480} y1={139} x2={475} y2={173} />
-      <Box x={10} y={175} w={160} label="Hyperliquid" sub="prices and charts" />
+      <Box x={10} y={78} w={110} label="Order" sub="size, side, limit" />
+      <Box x={150} y={78} w={110} label="AES-256 key" sub="fresh per order" />
+      <Line x1={120} y1={100} x2={148} y2={100} />
+      {[10, 78, 146].map((y, i) => (
+        <g key={y}>
+          <Box x={300} y={y} w={140} label={`Share ${i + 1}`} sub="ML-KEM-768 + secp256k1" />
+          <Line x1={260} y1={100} x2={298} y2={y + 22} />
+          <Box x={470} y={y} w={80} label={`Operator ${i + 1}`} />
+          <Line x1={440} y1={y + 22} x2={468} y2={y + 22} />
+        </g>
+      ))}
     </svg>
   );
 }
 
 function BatchFigure() {
   return (
-    <svg viewBox="0 0 560 250" className="w-full max-w-[560px]" style={SERIF} role="img" aria-label="ZK order book batch">
+    <svg viewBox="0 0 560 250" className="w-full max-w-[560px]" style={SERIF} role="img" aria-label="One batch">
       <Defs />
       <Box x={10} y={10} w={120} label="Sealed order" sub="trader A" />
       <Box x={10} y={64} w={120} label="Sealed order" sub="trader B" />
       <Box x={10} y={118} w={120} label="Sealed order" sub="trader C" />
-      <Box x={200} y={64} w={150} label="Batch matcher" sub="one clearing price" />
+      <Box x={200} y={64} w={150} label="Operator quorum" sub="one price per market" />
       <Line x1={130} y1={32} x2={198} y2={78} />
       <Line x1={130} y1={86} x2={198} y2={86} />
       <Line x1={130} y1={140} x2={198} y2={94} />
-      <Box x={410} y={64} w={140} label="Validity proof" sub="π" />
+      <Box x={410} y={64} w={140} label="Validity proof" sub="π, plus SLH-DSA approvals" />
       <Line x1={350} y1={86} x2={408} y2={86} />
-      <Box x={200} y={190} w={350} label="Elysium contract" sub="verify π · add new commitments · spend nullifiers" />
+      <Box x={200} y={190} w={350} label="Elysium contract" sub="verify π and signatures · add commitments · spend nullifiers" />
       <Line x1={480} y1={108} x2={480} y2={188} />
       <text x={70} y={215} textAnchor="middle" fontSize={11} fontStyle="italic">
         public: root, nullifiers,
       </text>
       <text x={70} y={230} textAnchor="middle" fontSize={11} fontStyle="italic">
-        price, total volume
+        prices, rounded totals
       </text>
     </svg>
   );
@@ -172,324 +170,308 @@ export default function WhitepaperPage() {
         className="mx-auto max-w-[52rem] bg-white px-6 py-10 text-[16px] leading-[1.45] text-black shadow-[0_10px_60px_rgba(0,0,0,0.45)] sm:px-16 sm:py-16 sm:text-[17px] print:max-w-none print:p-0 print:text-[11.5pt] print:shadow-none [&_p]:text-justify [&_p]:hyphens-auto"
       >
         <header className="text-center">
-          <h1 className="text-[1.6em] leading-tight font-bold">Encrypted Finance: A Private ZK Order Book on Elysium</h1>
+          <h1 className="text-[1.6em] leading-tight font-bold">Encrypted Finance: Private, Post-Quantum Perpetuals</h1>
           <p className="mt-4 !text-center">Encrypted Finance</p>
           <p className="!text-center text-[0.95em]">encrypted.finance</p>
-          <p className="mt-1 !text-center text-[0.95em]">Version 1.0 · December 2026</p>
+          <p className="mt-1 !text-center text-[0.95em]">Version 2.0 · December 2026</p>
         </header>
 
         <div className="mx-auto mt-7 max-w-[40rem] text-[0.95em]">
           <p>
-            <span className="font-bold">Abstract.</span> On-chain derivatives settle in seconds and need no custodian, but every
-            wallet, position, entry and liquidation price is published for anyone to read. Centralised venues keep that information
-            private, but they hold customer funds and settle slowly. We describe a perpetual futures exchange that aims to give
-            traders both. The first stage is live: an email sign-in that creates a fresh wallet, private funding that breaks the link
-            to a trader&apos;s existing wallets, one HYPE balance on Elysium, and leverage up to 1000x on BTC, ETH and three
-            currency pairs, executed on established venues. The second stage, not yet live, is an order book on Elysium in which
-            orders and positions exist on-chain only as cryptographic commitments, are matched in sealed batches, and are settled
-            by zero-knowledge proofs that show each state change is valid without revealing size, price or owner. This paper
-            describes what runs today, what is and is not private, the design of the order book, its trust assumptions and its
-            risks.
+            <span className="font-bold">Abstract.</span> On-chain derivatives settle without a custodian, but every position,
+            entry and liquidation price is published for anyone to read. Encryption can hide them, yet anything written to a
+            blockchain is kept forever, and a future quantum computer will open most of the encryption used in crypto today. We
+            describe a perpetual futures exchange on Elysium in which orders and positions exist on-chain only as commitments and
+            ciphertexts, are matched in sealed batches, and are settled by zero-knowledge proofs. Every ciphertext it publishes is
+            sealed with post-quantum cryptography, and every batch is approved with post-quantum signatures, so a trade that is
+            private today stays private after quantum computers arrive.
           </p>
         </div>
 
         <Section n="1" title="Introduction">
           <p>
-            Trading on a public blockchain has a cost that does not show up in fees. Every order and position is visible. A trader
-            who opens a large position announces its size, its direction and the price at which it will be liquidated. Other
-            participants can trade against that information, copy it, or push the price toward the liquidation level. The trader&apos;s
-            wallet also links the position to every other transaction that wallet has made.
+            Trading on a public blockchain leaks. A trader who opens a large position announces its size, its direction and the
+            price at which it will be liquidated. Others can trade against that information, copy it, or push the price toward the
+            liquidation level. Zero-knowledge proofs remove the leak: a contract can accept a state change together with a short
+            proof that it follows the rules, without learning the values inside it. This has been shown for payments [1], and we
+            apply it to a leveraged order book.
           </p>
           <p>
-            Traders accept this because the alternative has its own costs. A centralised exchange keeps positions private, but it
-            holds the funds, it can freeze or lose them, and it settles on its own ledger rather than on a public one. What is
-            needed is a venue that settles on-chain without a custodian and still keeps each trader&apos;s positions to themselves.
-          </p>
-          <p>
-            Bitcoin showed that value can move and settle without a trusted party [1]. Zero-knowledge proofs show it can do so
-            without being seen. A contract can accept a state change, such as a trade, together
-            with a short proof that the change follows the rules, without learning the values inside it. This has been shown for
-            payments [2]. We apply the same idea to a leveraged order book.
-          </p>
-          <p>
-            We build in two stages. The first stage puts the account, funding and trading experience in front of traders now,
-            using established venues for execution. The second stage replaces that execution with the private order book, while the
-            account, the balance and the sign-in stay the same. This paper is explicit about which parts are live and which are
-            design.
+            Hiding data is not the same as hiding it forever. Every ciphertext posted on-chain can be copied by anyone and stored.
+            Shor&apos;s algorithm [2] lets a large quantum computer solve the elliptic curve and discrete logarithm problems behind
+            the encryption and signatures most blockchains use. An adversary can therefore record encrypted orders today and read
+            them once such a machine exists. This is known as harvest now, decrypt later. For a private exchange it is the central
+            long term threat, because the privacy of a trade has to last as long as its record. Encrypted Finance is built so that
+            it does.
           </p>
         </Section>
 
-        <Section n="2" title="Accounts">
+        <Section n="2" title="Overview">
           <p>
-            A trader signs in with an email address. Privy creates an embedded wallet for that sign-in. The wallet is new, so it has
-            no history and no link to wallets the trader already uses. There is no seed phrase to store and no browser extension to
-            install.
+            A trader shields USDC once, from any wallet, into a private balance. From then on every action, opening, closing and
+            withdrawing, is a zero-knowledge proof sent through a relayer and paid for from the private balance, so the
+            trader&apos;s wallet never appears again. Orders are sealed so that only a quorum of operators can open them, and only
+            after their batch is closed. Each batch clears at one price per market and settles with one proof, approved by the
+            operators with both classical and post-quantum signatures.
           </p>
           <p>
-            Every transaction is signed in the trader&apos;s browser. The Encrypted Finance servers hold no key that can move a
-            trader&apos;s funds, and no step of trading depends on such a key. A trader can export the wallet and use it elsewhere.
-          </p>
-        </Section>
-
-        <Section n="3" title="Private Funding">
-          <p>
-            A fresh wallet is only private until it is funded. If a trader sends funds to it directly from a known wallet, the
-            transfer links the two. To avoid this, deposits can be made through HYDE, a privacy layer that accepts funds from one
-            address and releases them to another without an on-chain link between the two. The trading wallet receives HYPE on
-            Elysium. Withdrawals leave as HYPE, either directly or through the same layer in reverse.
-          </p>
-          <p>
-            Direct deposits are also supported. They are simpler, but they link the trading wallet to the sending wallet, and the
-            app says so.
-          </p>
-        </Section>
-
-        <Section n="4" title="Execution Today">
-          <p>
-            Until the order book is live, trades are executed on two existing perpetual venues. The trader sees one balance, one
-            order form and one list of positions. The app routes each trade to the venue that lists the market.
-          </p>
-          <Figure n={1} caption="The path of a trade today. Each step is signed in the trader's browser.">
-            <ExecutionFigure />
-          </Figure>
-          <Sub n="4.1" title="Markets and routing">
-            <Table
-              head={["Market", "Venue", "Chain", "Leverage"]}
-              rows={[
-                ["BTC/USD", "LeverUp", "Monad", "500x to 1000x"],
-                ["ETH/USD", "LeverUp", "Monad", "500x to 1000x"],
-                ["EUR/USD", "gTrade", "Arbitrum", "10x to 1000x"],
-                ["GBP/USD", "gTrade", "Arbitrum", "10x to 1000x"],
-                ["USD/JPY", "gTrade", "Arbitrum", "10x to 1000x"],
-              ]}
-            />
-            <p>Exact limits, fees and funding are set by each venue and can change. The order form shows the terms in force.</p>
-          </Sub>
-          <Sub n="4.2" title="Collateral">
-            <p>
-              The balance is held in HYPE. When a trade opens, the required margin is converted to USDC through Relay and posted
-              on the venue&apos;s chain. When the trade closes, the proceeds are converted back to HYPE. The trader never handles
-              the intermediate chains or tokens.
-            </p>
-          </Sub>
-          <Sub n="4.3" title="Price data">
-            <p>
-              Charts and live prices in the app come from Hyperliquid market data. Execution and liquidation prices are set by
-              each venue&apos;s own oracle, not by the app.
-            </p>
-          </Sub>
-        </Section>
-
-        <Section n="5" title="Privacy Model Today">
-          <p>
-            The first stage protects the link between a trader and their positions. It does not hide the positions themselves.
+            Markets are perpetual futures on crypto assets and currency pairs, settled in USDC. Each market is defined by an
+            oracle price feed, a leverage schedule and an open interest cap, so new markets, including more currencies, are
+            added over time without changing the protocol.
           </p>
           <Table
-            head={["Information", "Today", "Why"]}
+            head={["Information", "On-chain", "Protection"]}
             rows={[
-              ["Source of funds", "Private", "HYDE breaks the link between the source wallet and the trading wallet."],
-              ["Identity", "Private", "The trading wallet is new and has no history. No KYC is requested."],
-              ["Positions", "Public", "Positions settle on gTrade and LeverUp, where they are visible on-chain."],
-              ["Order flow", "Public", "Orders reach the venue in the clear."],
+              ["Order size, side, leverage, limit", "Hidden", "Post-quantum sealed to the operator quorum"],
+              ["Positions and balances", "Hidden", "Commitments, with notes encrypted to the owner"],
+              ["Owner of an order or position", "Hidden", "Proofs and nullifiers, sent by a relayer"],
+              ["Entry and liquidation price", "Hidden", "Inside the position commitment"],
+              ["Clearing price per market", "Public", "One price for every order in the batch"],
+              ["Total open interest", "Rounded", "Published to the nearest $100,000"],
+              ["Shield and withdrawal amounts", "Public", "Not linked to any position"],
             ]}
           />
+        </Section>
+
+        <Section n="3" title="Notes and Commitments">
           <p>
-            An observer can see that some wallet holds a position, but not whose wallet it is, provided the trader funds through
-            HYDE and does not link the wallet in other ways. Hiding the position itself requires the order book described next.
+            Balances and positions are held as notes. A note records an amount of collateral, or a position with its market, side,
+            size, entry price, margin and funding index, together with its owner&apos;s key and a random value. The contract never
+            stores a note. It stores a commitment, a Poseidon hash [3] that reveals nothing about the contents and cannot be opened to
+            anything else:
+          </p>
+          <Eq>cm = H(market, side, size, entry, margin, funding, owner, r)</Eq>
+          <p>
+            Commitments are kept in a Merkle tree on Elysium. To spend a note, its owner proves it is in the tree and reveals a
+            nullifier derived from the note. The contract rejects any nullifier it has seen before, which prevents double spending
+            without revealing which commitment was spent [1]. Each note is also published encrypted to its owner, so a trader can
+            rebuild their whole account from chain data and a single signature, with no backup to keep.
           </p>
         </Section>
 
-        <Section n="6" title="The ZK Order Book">
-          <p>
-            The order book is not live. This section describes its design. The full circuits will be published and audited before
-            launch, and details may change.
-          </p>
-          <Sub n="6.1" title="Notes and commitments">
+        <Section n="4" title="Orders and Sealed Batches">
+          <Sub n="4.1" title="Sealing an order">
             <p>
-              Balances and positions are held as notes. A note is a small record, such as an amount of collateral or a position with
-              its market, side, size, entry price and margin, together with its owner&apos;s key and a random value. The contract
-              never stores a note. It stores a commitment to it, a hash that reveals nothing about the contents but cannot be
-              opened to anything else:
+              An order is committed on-chain and its contents are sealed to the operator committee. The trader attaches a proof
+              that the order is backed by an unspent note with the margin its size and leverage require. The contract and other
+              traders learn only that a valid order exists.
             </p>
-            <Eq>cm = H(market, side, size, entry, margin, owner, r)</Eq>
+            <Figure n={1} caption="An order is encrypted with a fresh key. The key is split three ways and each share is sealed to one operator with two locks.">
+              <SealFigure />
+            </Figure>
             <p>
-              Commitments are kept in a Merkle tree on Elysium. To spend a note, its owner reveals a nullifier derived from the note
-              and their secret key. The contract records nullifiers and rejects any it has seen before, which prevents a note from
-              being spent twice without revealing which commitment it belonged to. This construction follows Zerocash [2].
+              The order is encrypted with a fresh AES-256 key [4]. The key is split with Shamir secret sharing [5] so that any two of
+              the three operators can rebuild it and one alone learns nothing. Each share is sealed to its operator as described in
+              Section 6. Operators release their shares only for orders that are posted on-chain in a batch that is already closed
+              to new orders, so nobody, not even a quorum, reads an order while others can still react to it.
             </p>
           </Sub>
-          <Sub n="6.2" title="Orders">
+          <Sub n="4.2" title="Matching">
             <p>
-              A trader places an order by encrypting it to the matcher and attaching a proof that it is backed by an unspent
-              collateral note with enough margin for its size and leverage. The contract and other traders learn only that a valid
-              order exists. They do not learn its side, size, limit price or owner.
+              Orders are collected into batches and matched together at a single clearing price per market, in the style of a
+              frequent batch auction [6]. Every order in a batch fills at the same price, so there is no advantage in seeing an
+              order a moment before others and no order can be placed in front of another.
             </p>
-          </Sub>
-          <Sub n="6.3" title="Matching in sealed batches">
-            <p>
-              Orders are collected for a short interval and then matched together at a single clearing price per market, in the
-              style of a frequent batch auction [4]. Because every order in a batch fills at the same price, there is no advantage
-              in seeing an order a moment before others, and no order can be placed in front of another within a batch. The
-              clearing price must fall within a band around the oracle price, which limits how far a batch can move from the
-              market.
-            </p>
-            <Figure n={2} caption="One batch. Orders arrive sealed, are matched at one price, and settle with one proof.">
+            <Figure n={2} caption="One batch. Orders arrive sealed, clear at one price per market, and settle with one proof.">
               <BatchFigure />
             </Figure>
           </Sub>
-          <Sub n="6.4" title="Settlement proofs">
+          <Sub n="4.3" title="Prices">
             <p>
-              The matcher computes the fills and produces a single proof π for the batch. The proof shows that: each fill comes from
-              a valid order signed by its owner; each fill respects its order&apos;s limit price; each new position has the margin its
-              leverage requires; and the total of notes created equals the total of notes spent, less fees. The contract verifies π,
-              adds the new commitments to the tree, and records the spent nullifiers. Proof systems with short proofs and fast
-              verification, such as Groth16 [3] or PLONK [5], make this practical on-chain.
-            </p>
-            <p>
-              What a batch makes public is limited to the new Merkle root, the nullifiers, the clearing price and the total volume
-              matched. Who traded, in which direction and at what size is not published.
-            </p>
-          </Sub>
-          <Sub n="6.5" title="Funding">
-            <p>
-              Perpetual futures charge a periodic funding payment between longs and shorts to keep the contract price close to the
-              index. In the order book, funding accrues to a public per-market index. Each position note records the index at
-              entry, and the payment is settled inside the proof whenever the position is changed or closed, so no individual
-              payment is published.
-            </p>
-          </Sub>
-          <Sub n="6.6" title="Liquidations">
-            <p>
-              A position must be closed when its losses approach its margin. In a public book anyone can see this and act. In a
-              private book no outsider can, because the liquidation price is hidden. In the first version, a position note also
-              carries its liquidation price encrypted to a liquidation committee. When the oracle price crosses that level, a
-              committee member submits a proof that the committed position is past liquidation, and the contract closes it at the
-              oracle price.
-            </p>
-            <p>
-              This means the committee can see positions, though it cannot move funds or forge trades. It is a trust assumption, and
-              we state it as one in Section 7. Removing it, for example with threshold decryption so that no single member sees a
-              position, is part of the research plan.
-            </p>
-          </Sub>
-          <Sub n="6.7" title="Deposits and withdrawals">
-            <p>
-              A deposit of HYPE creates a new collateral note. A withdrawal spends one and pays HYPE to any address the owner
-              chooses. Combined with private funding, this means a trader&apos;s positions are linked neither to their source of
-              funds nor to where they withdraw.
+              Each operator signs its own report of oracle prices for every market. The contract takes the median of a quorum of
+              reports, rejects reports that disagree beyond a set spread, pauses new positions in a market after an unusually
+              large move, and closes currency markets over the weekend.
             </p>
           </Sub>
         </Section>
 
-        <Section n="7" title="Trust Assumptions">
-          <p>We list what each party can and cannot do, for each stage.</p>
+        <Section n="5" title="Settlement">
+          <p>
+            For each batch the operators compute every fill and produce a single Groth16 proof [7]. The proof shows that each fill
+            comes from a valid sealed order, respects its limit price and leverage tier, and that collateral is conserved after
+            fees and funding. The contract verifies the proof and the operators&apos; approvals, adds the new commitments to the
+            tree and records the spent nullifiers.
+          </p>
+          <Sub n="5.1" title="Hidden book state">
+            <p>
+              The exact open interest per market and the running balance between traders and the liquidity vault are kept
+              private. They are held by the operators, committed on-chain, and carried from batch to batch inside the proof. The
+              contract publishes only open interest rounded to $100,000 and moves money between traders and the vault in whole
+              steps of $1,000, so a single trade cannot be read from the vault&apos;s balance.
+            </p>
+          </Sub>
+          <Sub n="5.2" title="Funding">
+            <p>
+              Funding accrues to a public index per market, driven by the hidden skew between longs and shorts and capped at
+              0.01% per hour. Each position records the index at entry and settles its funding inside the proof when it closes,
+              so no individual payment is published.
+            </p>
+          </Sub>
+          <Sub n="5.3" title="Liquidations">
+            <p>
+              Liquidations are checked against a smoothed mark price, so a single price spike does not close a position but a
+              sustained move does. A liquidation is proven inside the batch proof like any other state change.
+            </p>
+          </Sub>
+          <Sub n="5.4" title="Exit mode">
+            <p>
+              If no batch settles for six hours, the contract enters exit mode. Traders then close positions and withdraw on their
+              own, with proofs they make themselves, at a reference price. No operator is needed to get funds out.
+            </p>
+          </Sub>
+        </Section>
+
+        <Section n="6" title="Quantum Security">
+          <p>
+            Every public key operation in Encrypted Finance that protects data on-chain is post-quantum, and each is combined with
+            a classical scheme. A ciphertext stays closed, and a signature stays unforgeable, unless both the post-quantum and the
+            classical scheme are broken.
+          </p>
+          <Sub n="6.1" title="Encryption">
+            <p>
+              Each order key share is sealed to its operator with ML-KEM-768, the NIST post-quantum key encapsulation standard
+              [8], together with secp256k1 Diffie-Hellman. The sealing key is derived from both shared secrets. The hidden book
+              state is sealed to each operator in the same way.
+            </p>
+            <p>
+              A trader&apos;s own notes are encrypted with AES-256 under a key derived from the trader&apos;s viewing key. This is
+              symmetric encryption. Grover&apos;s algorithm [9] at most halves its strength, which leaves a 256-bit key with a
+              margin of 128 bits.
+            </p>
+          </Sub>
+          <Sub n="6.2" title="Signatures">
+            <p>
+              Every batch must be approved by a quorum of operators, and each approval carries two signatures: ECDSA and SLH-DSA,
+              the NIST hash based signature standard [10]. SLH-DSA relies only on the security of SHA-256 [11], which quantum computers
+              do not break. The contract verifies both on-chain. An approval covers the new state of the book and the exact price
+              reports used, and the approving operators must be exactly the operators whose prices were used, so every price that
+              settles a batch is backed by a post-quantum signature from the operator that reported it.
+            </p>
+          </Sub>
+          <Sub n="6.3" title="Proofs">
+            <p>
+              Groth16 proofs are perfectly zero-knowledge: a proof reveals nothing about the trade, even to an adversary with
+              unlimited computing power. Recorded proofs therefore leak nothing to a future quantum computer. Their soundness rests
+              on elliptic curve pairings, and unlike decryption, forging a proof cannot be done after the fact: it has to happen
+              while the contract accepts that proof system. Moving the verifiers to hash based transparent proofs [12] completes the
+              migration before such machines exist.
+            </p>
+          </Sub>
+          <Table
+            head={["Component", "Post-quantum protection", "Classical layer"]}
+            rows={[
+              ["Order encryption", "ML-KEM-768, key split two of three", "secp256k1"],
+              ["Hidden book state", "ML-KEM-768, sealed per operator", "secp256k1"],
+              ["Balances and positions", "AES-256", "None needed"],
+              ["Batch approvals", "SLH-DSA, verified on-chain", "ECDSA"],
+              ["Proof privacy", "Perfect zero knowledge", "Groth16"],
+            ]}
+          />
+        </Section>
+
+        <Section n="7" title="Operators and Trust">
+          <p>
+            Operators stake to join and run the committee. They generate the committee key together, so no single party ever
+            holds it. We list what they can and cannot do.
+          </p>
           <Table
             head={["Party", "Can", "Cannot"]}
             rows={[
-              ["Encrypted Finance (today)", "Run the app and choose the routing", "Sign for or move a trader's funds"],
-              ["Venues (today)", "Execute, liquidate and see positions", "Link a position to the trader if funding was private"],
-              ["HYDE (today)", "Process private deposits and withdrawals", "Move funds outside the deposit flow"],
-              ["Matcher (order book)", "See orders in its batch; delay a batch", "Forge a fill, change a price outside the band, take funds"],
-              ["Liquidation committee", "See positions; trigger liquidations", "Liquidate a solvent position or take funds"],
-              ["Contract (order book)", "Verify proofs and hold collateral", "Read the contents of any note"],
+              ["One operator", "Sign prices; hold one key share", "Read an order, forge a fill, take funds"],
+              ["Two operators together", "Open orders after their batch closes", "Forge a fill or a price outside the rules, take funds"],
+              ["Relayer", "Send a trader's proof and earn its fee", "Change the action or learn its contents"],
+              ["Contract", "Verify proofs and signatures, hold collateral", "Read the contents of any note"],
             ]}
           />
           <p>
-            In the first version of the order book the matcher sees the orders in its batch. A malicious matcher could leak them
-            but could not alter a trade. Distributing the matcher, so that no single party sees an order before it is matched, is a
-            goal for later versions.
+            Operators can delay batches but cannot steal or alter trades, and exit mode removes the need for them entirely if they
+            stop. The remaining assumption is that two of the three operators do not collude to read orders.
           </p>
         </Section>
 
         <Section n="8" title="Leverage and Liquidation">
           <p>
             Leverage L multiplies price moves. If the price moves against a position by a fraction δ, the position loses roughly
-            L·δ of its margin. Ignoring fees and the maintenance buffer each venue keeps, a position is liquidated when
+            L·δ of its margin. Ignoring fees and the maintenance margin, a position is liquidated when
           </p>
           <Eq>L · δ ≥ 1, &nbsp;that is, &nbsp;δ ≥ 1 / L</Eq>
           <Table
-            head={["Leverage", "Adverse move that liquidates (approx.)"]}
+            head={["Position size", "Maximum leverage", "Adverse move that liquidates (approx.)"]}
             rows={[
-              ["10x", "10%"],
-              ["100x", "1%"],
-              ["500x", "0.2%"],
-              ["1000x", "0.1%"],
+              ["Up to $100,000", "1000x", "0.1%"],
+              ["Up to $1,000,000", "250x", "0.4%"],
+              ["Above $1,000,000", "50x", "2%"],
             ]}
           />
           <p>
-            In practice the move is smaller, because opening fees and the maintenance buffer are taken from the margin first. The
-            app shows each position&apos;s liquidation price. At the highest leverage, ordinary price noise is enough to close a
-            position.
+            The trading fee is 0.02% of notional on open and on close. At the highest leverage, ordinary price noise is enough to
+            close a position.
           </p>
         </Section>
 
         <Section n="9" title="$ENCRYPT">
           <p>
-            $ENCRYPT is the Encrypted Finance token. Contract address:{" "}
-            <a href={ENCRYPT_TOKEN_URL} className="break-all underline">
-              {ENCRYPT_TOKEN_ADDRESS}
-            </a>
-            . This paper makes no promise about the token&apos;s utility, value or returns.
+            $ENCRYPT is the Encrypted Finance token. This paper makes no promise about the token&apos;s utility, value or
+            returns.
           </p>
         </Section>
 
-        <Section n="10" title="Roadmap">
-          <Table
-            head={["Stage", "Status", "Work"]}
-            rows={[
-              ["Today", "Live", "Email sign-in, private funding through HYDE, one HYPE balance, five markets up to 1000x"],
-              ["Next", "In development", "ZK order book on testnet, circuits published, security audit"],
-              ["Then", "After the audit passes", "ZK order book on mainnet, execution moves to Elysium, more markets"],
-            ]}
-          />
-          <p>
-            When the order book launches, the sign-in, the wallet and the HYPE balance stay the same. Only the place where trades
-            execute changes.
-          </p>
-        </Section>
-
-        <Section n="11" title="Risks">
+        <Section n="10" title="Risks">
           <ul className="list-disc space-y-1.5 pl-6">
             <li>Leverage. A small move can liquidate a position and lose the whole margin.</li>
-            <li>Third-party venues. Trades today depend on the contracts, oracles and uptime of gTrade and LeverUp.</li>
-            <li>Private funding. Privacy of funding depends on HYDE working as described and on how the trader uses it.</li>
-            <li>Cross-chain steps. Conversion and routing between chains add delay and smart contract risk.</li>
-            <li>Cryptography. Bugs in circuits or proof systems could allow invalid state changes. This is why an audit gates launch.</li>
-            <li>Roadmap. The order book is in development and may change, be delayed, or not ship as described.</li>
+            <li>Cryptography. Bugs in circuits, proof systems or contracts could allow invalid state changes.</li>
+            <li>Operators. Two colluding operators can read orders once their batch closes. They cannot move funds.</li>
+            <li>Oracles. Prices come from operator reports of external oracles and inherit their faults.</li>
+            <li>Quantum computing. Proof soundness relies on elliptic curve pairings until the verifiers move to hash based proofs. Wallet and chain signatures face the same question.</li>
           </ul>
         </Section>
 
-        <Section n="12" title="Conclusion">
+        <Section n="11" title="Conclusion">
           <p>
-            We have described a perpetual futures exchange that aims to combine the privacy traders expect from centralised venues
-            with the speed and self-custody of on-chain settlement. The first stage is live and makes the trader private: a new
-            wallet, private funding and one balance, with execution on established venues. The second stage makes the trade
-            private: orders and positions held as commitments, matched in sealed batches and settled by zero-knowledge proofs on
-            Elysium. We have stated which parts depend on trust and how we intend to reduce them.
+            We have described a perpetual futures exchange that keeps every order and position private, settles on-chain without
+            a custodian, and is built for the long life of on-chain data. Orders are sealed to a threshold of operators with
+            post-quantum encryption, matched in sealed batches, settled by zero-knowledge proofs and approved with post-quantum
+            signatures. A trade made today stays private after quantum computers arrive.
           </p>
         </Section>
 
         <section className="mt-8 break-inside-avoid">
           <h2 className="mb-2 text-[1.08em] font-bold break-after-avoid">References</h2>
           <ol className="space-y-1 text-[0.92em]">
-            <li>[1] S. Nakamoto, &quot;Bitcoin: A Peer-to-Peer Electronic Cash System,&quot; 2008.</li>
             <li>
-              [2] E. Ben-Sasson, A. Chiesa, C. Garman, M. Green, I. Miers, E. Tromer, M. Virza, &quot;Zerocash: Decentralized
-              Anonymous Payments from Bitcoin,&quot; IEEE Symposium on Security and Privacy, 2014.
+              [1] E. Ben-Sasson, A. Chiesa, C. Garman, M. Green, I. Miers, E. Tromer, M. Virza, &quot;Zerocash: Decentralized
+              Anonymous Payments from Bitcoin,&quot; IEEE Symposium on Security and Privacy, pp. 459–474, 2014.
             </li>
             <li>
-              [3] J. Groth, &quot;On the Size of Pairing-based Non-interactive Arguments,&quot; EUROCRYPT, 2016.
+              [2] P. W. Shor, &quot;Algorithms for Quantum Computation: Discrete Logarithms and Factoring,&quot; Proceedings of
+              the 35th Annual Symposium on Foundations of Computer Science (FOCS), pp. 124–134, 1994.
             </li>
             <li>
-              [4] E. Budish, P. Cramton, J. Shim, &quot;The High-Frequency Trading Arms Race: Frequent Batch Auctions as a Market
-              Design Response,&quot; Quarterly Journal of Economics, 2015.
+              [3] L. Grassi, D. Khovratovich, C. Rechberger, A. Roy, M. Schofnegger, &quot;Poseidon: A New Hash Function for
+              Zero-Knowledge Proof Systems,&quot; USENIX Security Symposium, 2021.
+            </li>
+            <li>[4] NIST, &quot;FIPS 197: Advanced Encryption Standard (AES),&quot; 2001, updated 2023.</li>
+            <li>[5] A. Shamir, &quot;How to Share a Secret,&quot; Communications of the ACM, vol. 22, no. 11, pp. 612–613, 1979.</li>
+            <li>
+              [6] E. Budish, P. Cramton, J. Shim, &quot;The High-Frequency Trading Arms Race: Frequent Batch Auctions as a Market
+              Design Response,&quot; Quarterly Journal of Economics, vol. 130, no. 4, pp. 1547–1621, 2015.
             </li>
             <li>
-              [5] A. Gabizon, Z. Williamson, O. Ciobotaru, &quot;PLONK: Permutations over Lagrange-bases for Oecumenical
-              Noninteractive arguments of Knowledge,&quot; 2019.
+              [7] J. Groth, &quot;On the Size of Pairing-based Non-interactive Arguments,&quot; EUROCRYPT 2016, LNCS 9666, pp.
+              305–326, 2016.
+            </li>
+            <li>[8] NIST, &quot;FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard,&quot; August 2024.</li>
+            <li>
+              [9] L. K. Grover, &quot;A Fast Quantum Mechanical Algorithm for Database Search,&quot; Proceedings of the 28th Annual
+              ACM Symposium on Theory of Computing (STOC), pp. 212–219, 1996.
+            </li>
+            <li>[10] NIST, &quot;FIPS 205: Stateless Hash-Based Digital Signature Standard,&quot; August 2024.</li>
+            <li>[11] NIST, &quot;FIPS 180-4: Secure Hash Standard (SHS),&quot; 2015.</li>
+            <li>
+              [12] E. Ben-Sasson, I. Bentov, Y. Horesh, M. Riabzev, &quot;Scalable, Transparent, and Post-Quantum Secure
+              Computational Integrity,&quot; IACR Cryptology ePrint Archive, Report 2018/046, 2018.
             </li>
           </ol>
-          <p className="mt-6 text-[0.85em] italic">This paper is not financial advice.</p>
         </section>
       </article>
     </main>

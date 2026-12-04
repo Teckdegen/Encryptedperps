@@ -4,7 +4,6 @@ import { Bodoni_Moda } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
 import Providers from "./providers";
 import RangeChart from "./range-chart";
-import { ENCRYPT_TOKEN_URL } from "./site";
 import Institution from "./stack";
 import TradeApp, { TRADE_PREVIEW_HEIGHT, TRADE_PREVIEW_WIDTH } from "./trade/trade-app";
 
@@ -77,7 +76,7 @@ const TELEGRAM_URL = "https://t.me/encrypted_fi";
 
 const STATS = [
   { value: 1000, suffix: "x", unit: "", label: "Max leverage" },
-  { value: 5, suffix: "", unit: "", label: "Crypto and forex markets" },
+  { value: 256, suffix: "", unit: "-bit", label: "Order encryption" },
   { value: 0, suffix: "", unit: "", label: "Positions exposed" },
   { value: 20, suffix: "", unit: "ms", label: "Execution" },
 ];
@@ -220,7 +219,7 @@ function Audience() {
 const FAQ = [
   {
     q: "What is Encrypted Finance?",
-    a: "A perpetual futures exchange on Elysium. You go long or short on BTC/USD, ETH/USD, EUR/USD, GBP/USD and USD/JPY with up to 1000x leverage, and your positions stay private.",
+    a: "A perpetual futures exchange on Elysium. You go long or short on crypto, currencies and more with up to 1000x leverage, with new markets added over time, and your positions stay private.",
   },
   {
     q: "What does “private” mean?",
@@ -236,7 +235,7 @@ const FAQ = [
   },
   {
     q: "Who holds my funds?",
-    a: "You do. You sign in with email and get your own wallet, secured by Privy. Only you can sign from it. Encrypted Finance never holds your keys or your funds.",
+    a: "You do. You connect your own wallet, in your browser or on your phone through WalletConnect. Only you can sign from it. Encrypted Finance never holds your keys or your funds.",
   },
 ];
 
@@ -304,14 +303,6 @@ function Footer() {
         <div className="flex items-center gap-5">
           <a href="/whitepaper" className="text-[14px] font-medium transition-colors hover:text-[#8a837c]">
             Whitepaper
-          </a>
-          <a
-            href={ENCRYPT_TOKEN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[14px] font-medium transition-colors hover:text-[#8a837c]"
-          >
-            $ENCRYPT
           </a>
           <a
             href="https://x.com/EncryptedFi"
@@ -634,14 +625,6 @@ export default function Landing() {
             className="hidden text-[14px] font-medium text-foreground/90 transition-colors hover:text-leaf sm:inline sm:text-[15px]"
           >
             Whitepaper
-          </a>
-          <a
-            href={ENCRYPT_TOKEN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[14px] font-medium text-foreground/90 transition-colors hover:text-leaf sm:text-[15px]"
-          >
-            $ENCRYPT
           </a>
           <a
             href="https://x.com/EncryptedFi"

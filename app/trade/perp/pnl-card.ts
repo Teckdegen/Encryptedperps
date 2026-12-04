@@ -43,7 +43,8 @@ async function pricePath(t: ShareTrade): Promise<{ candles: Candle[]; start: num
   const m = findPerp(t.marketId);
   const end = t.closedAt ?? Date.now();
   const opened = t.openedAt ?? end - 6 * 3_600_000;
-  const held = Math.max(end - opened, 15 * 60_000);
+  // the hold fills most of the chart, however short it was
+  const held = Math.max(end - opened, 2 * 60_000);
   const start = opened - held * 0.18;
   const span = end - start;
   const interval = INTERVALS.find((i) => span / INTERVAL_MS[i] <= 360) ?? "1d";
@@ -145,8 +146,12 @@ export async function renderPnlCard(t: ShareTrade, showAmounts: boolean): Promis
 
   // chart
   const cx0 = 64, cx1 = W - 64, cy0 = 300, cy1 = 590;
-  const pts = path.candles.map((c) => ({ t: c.time, p: c.close }));
-  if (pts.length) pts[pts.length - 1].p = t.exit;
+  // candles, pinned to the exact entry and exit so even a short hold has a shaded area
+  const end = t.closedAt ?? Date.now();
+  const pts = path.candles.map((c) => ({ t: c.time, p: c.close })).filter((q) => q.t < end && (t.openedAt == null || q.t !== t.openedAt));
+  if (t.openedAt != null) pts.push({ t: t.openedAt, p: t.entry });
+  pts.push({ t: end, p: t.exit });
+  pts.sort((a, b) => a.t - b.t);
   const prices = [...pts.map((q) => q.p), t.entry, t.exit];
   let lo = Math.min(...prices), hi = Math.max(...prices);
   const pad = (hi - lo || t.entry * 0.002) * 0.15;
@@ -233,7 +238,6 @@ export async function renderPnlCard(t: ShareTrade, showAmounts: boolean): Promis
   };
   stat(64, "Entry", `$${fmtPx(t.entry, 0)}`);
   stat(330, t.closedAt == null ? "Mark" : "Exit", `$${fmtPx(t.exit, 0)}`);
-  const end = t.closedAt ?? Date.now();
   stat(596, "Held", t.openedAt != null ? fmtHeld(end - t.openedAt) : "—");
 
   ctx.textAlign = "right";

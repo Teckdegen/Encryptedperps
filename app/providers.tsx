@@ -4,13 +4,12 @@ import { createAppKit } from "@reown/appkit/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { type Config, WagmiProvider, cookieToInitialState } from "wagmi";
-import { ACTIVE_CHAIN } from "../lib/chains";
-import { networks, projectId, wagmiAdapter } from "../lib/wagmi";
+import { elysiumTestnet, networks, projectId, wagmiAdapter } from "../lib/wagmi";
 import TermsModal from "./trade/terms-modal";
 
 const metadata = {
   name: "Encrypted Finance",
-  description: "Friday closing price markets on Robinhood Chain",
+  description: "Private 1000x perps on Elysium",
   url: typeof window !== "undefined" ? window.location.origin : "https://mondaze.xyz",
   icons: ["/favicon.png"],
 };
@@ -24,7 +23,7 @@ function ensureAppKit() {
     adapters: [wagmiAdapter],
     projectId: projectId || "00000000000000000000000000000000",
     networks,
-    defaultNetwork: ACTIVE_CHAIN,
+    defaultNetwork: elysiumTestnet,
     metadata,
     features: {
       analytics: false,

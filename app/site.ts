@@ -1,7 +1,7 @@
 export const SITE_NAME = "Encrypted Finance";
 
 export const SITE_DESCRIPTION =
-  "Trade BTC, ETH, EUR/USD, GBP/USD and USD/JPY with up to 1000x leverage, on Elysium.";
+  "Trade crypto, currencies and more with up to 1000x leverage, privately, on Elysium.";
 
 /** $MON token (Robinhood Chain) + Pons launchpad buy link */
 export const MON_TOKEN_ADDRESS = "0xb688c08483c7d5261f04adc4ea66da1903c82587" as const;

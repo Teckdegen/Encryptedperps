@@ -1,117 +1,213 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPublicClient, erc20Abi, http, type PublicClient, type WalletClient } from "viem";
 import { useAuth } from "../../../lib/auth";
-import { readBalances, type Balances } from "../../../lib/exec/chains";
-import { flowRunning, sweepToElysium } from "../../../lib/exec/flow";
-import { fetchGtradePositions, type GtradePosition } from "../../../lib/exec/gtrade";
-import { readLeverUpPositions, type LeverUpPosition } from "../../../lib/exec/leverup";
-import { PERP_MARKETS } from "../../../lib/hl";
+import { api, chainOf, NODE_URL, ready, tiersOf, type NodeConfig, type NodePrices } from "../../../lib/testnet/client";
+import { AccountScanner, keysFromSignature, SIGN_MESSAGE, type Account, type Keys, type Scan, type Tiers } from "../../../lib/testnet/zk";
 
-export type Position = LeverUpPosition | GtradePosition;
+/**
+ * The private account. Everything here is rebuilt in this browser: the node serves public chain
+ * data (notes, nullifiers, sealed orders, batch results) and this browser's key finds and opens
+ * the user's own notes. Nothing private leaves the browser.
+ */
 
-/** An order sent but not yet visible as a position (gTrade fills after its oracle answers). */
-export type PendingOrder = { key: string; marketId: string; isLong: boolean; margin: number; leverage: number; at: number; baseline: number };
-const PENDING_TTL = 120_000;
-
-const countFor = (positions: Position[], marketId: string) => {
-  const m = PERP_MARKETS.find((x) => x.id === marketId);
-  if (!m) return 0;
-  return positions.filter((p) =>
-    p.venue === "leverup" ? m.venue === "leverup" && p.pairBase.toLowerCase() === String(m.venueRef).toLowerCase() : m.venue === "gtrade" && p.pairIndex === m.venueRef,
-  ).length;
+export type Terms = {
+  maxLev: number;
+  /** trading fee, percent of position size, charged on open and on close */
+  feeP: number;
+  /** maintenance margin, fraction of position size */
+  mm: number;
+  /** relayer fee per order and per withdrawal, USD */
+  relayOpen: number;
+  relayWithdraw: number;
+  tiers: Tiers;
 };
 
-type Account = {
-  balances: Balances | null;
-  positions: Position[];
-  pending: PendingOrder[];
-  loading: boolean;
+type Ctx = {
+  cfg: NodeConfig | null;
+  terms: Terms | null;
+  /** oracle prices (8 decimals) per market index, as the next batch will see them */
+  prices: NodePrices | null;
+  scan: Scan | null;
+  keys: Keys | null;
+  acct: Account | null;
+  /** total open interest across all markets, USD 6dp, read from the contract (rounded up there) */
+  oi: bigint | null;
+  /** public wallet on the trading chain */
+  wallet: { usdc: bigint; gas: bigint } | null;
+  nodeDown: boolean;
+  unlocking: boolean;
+  unlockError: string | null;
+  unlock: () => Promise<void>;
   refresh: () => void;
-  /** show an order as "Filling" until it appears in positions */
-  addPending: (o: Omit<PendingOrder, "key" | "at" | "baseline">) => void;
+  pc: PublicClient | null;
+  signer: () => Promise<WalletClient>;
+  explorerTx: (hash: string) => string | null;
 };
 
-const Ctx = createContext<Account>({ balances: null, positions: [], pending: [], loading: false, refresh: () => {}, addPending: () => {} });
-export const useAccount = () => useContext(Ctx);
+const none: Ctx = {
+  cfg: null, terms: null, prices: null, oi: null, scan: null, keys: null, acct: null, wallet: null, nodeDown: false, unlocking: false, unlockError: null,
+  unlock: async () => {}, refresh: () => {}, pc: null, signer: () => Promise.reject(new Error("Connect a wallet first.")), explorerTx: () => null,
+};
+const AccountCtx = createContext<Ctx>(none);
+export const useAccount = () => useContext(AccountCtx);
 
-const LEVERUP_BASES = PERP_MARKETS.filter((m) => m.venue === "leverup").map((m) => m.venueRef as `0x${string}`);
+const OI_ABI = [{ type: "function", name: "openInterestNotional", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] }] as const;
+
+export const usd6 = (x: bigint) => Number(x) / 1e6;
+export const px8 = (x: bigint) => Number(x) / 1e8;
+
+/**
+ * The leverage the trader picked. A position note's collateral is net of the opening fee (taken
+ * from margin when it fills), so size / collateral reads high: 1000x on $10 with a $2 fee would
+ * show as 1250x. Add the fee back for notes that already paid it.
+ */
+export function leverageOf(size: bigint, collateral: bigint, feeBps: bigint, feePaid: boolean) {
+  const margin = feePaid ? collateral + (size * feeBps) / 10_000n : collateral;
+  return margin > 0n ? Math.round(Number(size) / Number(margin)) : 0;
+}
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { address, walletFor } = useAuth();
-  const [balances, setBalances] = useState<Balances | null>(null);
-  const [positions, setPositions] = useState<Position[]>([]);
-  const [pending, setPending] = useState<PendingOrder[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { authenticated, address, walletOn, silentSign } = useAuth();
+  const [cfg, setCfg] = useState<NodeConfig | null>(null);
+  const [prices, setPrices] = useState<NodePrices | null>(null);
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [nodeDown, setNodeDown] = useState(false);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
-  const positionsRef = useRef<Position[]>([]);
-  useEffect(() => {
-    positionsRef.current = positions;
-  }, [positions]);
-  const addPending = useCallback((o: Omit<PendingOrder, "key" | "at" | "baseline">) => {
-    const at = Date.now();
-    setPending((list) => [...list, { ...o, key: `${o.marketId}:${at}`, at, baseline: countFor(positionsRef.current, o.marketId) }]);
-  }, []);
-  const hasPending = pending.length > 0;
 
-
+  // public data from the node: config once, prices and the chain scan every few seconds
   useEffect(() => {
-    if (!address) return;
-    let cancelled = false;
+    let alive = true;
+    let misses = 0;
     const load = async () => {
-      setLoading(true);
-      const [b, lu, gt] = await Promise.allSettled([
-        readBalances(address),
-        readLeverUpPositions(address, LEVERUP_BASES),
-        fetchGtradePositions(address),
-      ]);
-      if (cancelled) return;
-      if (b.status === "fulfilled") setBalances(b.value);
-      const next = [...(lu.status === "fulfilled" ? lu.value : []), ...(gt.status === "fulfilled" ? gt.value : [])];
-      setPositions(next);
-      // a pending order clears once its market shows one more position than when it was sent, or after a timeout
-      setPending((list) => {
-        const kept = list.filter((o) => Date.now() - o.at < PENDING_TTL && countFor(next, o.marketId) <= o.baseline);
-        return kept.length === list.length ? list : kept;
-      });
-      setLoading(false);
+      const [p, s, c] = await Promise.allSettled([api.prices(), api.scan(), cfg ? Promise.resolve(cfg) : api.config()]);
+      if (!alive) return;
+      if (p.status === "fulfilled") setPrices(p.value);
+      if (s.status === "fulfilled") setScan(s.value);
+      if (c.status === "fulfilled" && !cfg) setCfg(c.value);
+      // one failed poll is normal on a busy testnet; only say it is down after several in a row
+      misses = p.status === "rejected" && s.status === "rejected" ? misses + 1 : 0;
+      setNodeDown(misses >= 3);
     };
     void load();
-    const t = window.setInterval(load, hasPending ? 3_000 : 15_000);
+    const t = window.setInterval(load, 4000);
     return () => {
-      cancelled = true;
+      alive = false;
       window.clearInterval(t);
     };
-  }, [address, tick, hasPending]);
+  }, [cfg, tick]);
 
-  // Resume: an order interrupted after funding (tab closed, network drop) can leave USDC on a
-  // venue chain. Once per visit, if no order is running, quietly return it to Elysium.
+  const chain = useMemo(() => (cfg ? chainOf(cfg) : null), [cfg]);
+  const pc = useMemo(() => (chain ? (createPublicClient({ chain, transport: http(chain.rpcUrls.default.http[0]) }) as PublicClient) : null), [chain]);
+  const signer = useCallback(() => (chain ? walletOn(chain) : Promise.reject(new Error("Still connecting to the network."))), [chain, walletOn]);
+
+  // open interest straight from the contract: the chain only keeps the total, rounded up
+  const [oi, setOi] = useState<bigint | null>(null);
   useEffect(() => {
-    if (!address || !balances) return;
-    const key = `ef:resumed:${address}`;
-    try {
-      if (window.sessionStorage.getItem(key)) return;
-      window.sessionStorage.setItem(key, "1");
-    } catch {}
-    if (flowRunning(address)) return;
-    void (async () => {
-      for (const chain of ["monad", "arbitrum"] as const) {
-        if (balances[chain].usdc >= 1) {
-          // never swallow this silently: a failed sweep leaves the user's USDC on the venue chain
-          await sweepToElysium(address, walletFor, chain).catch((e) => console.error(`Returning USDC from ${chain} failed:`, e));
-        }
-      }
-      refresh();
-    })();
-  }, [address, balances, walletFor, refresh]);
+    if (!cfg || !pc) return;
+    let alive = true;
+    const load = () =>
+      pc.readContract({ address: cfg.perps, abi: OI_ABI, functionName: "openInterestNotional" }).then((v) => alive && setOi(v)).catch(() => {});
+    void load();
+    const t = window.setInterval(load, 8000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [cfg, pc, tick]);
 
-  const value = useMemo(
-    () =>
-      address
-        ? { balances, positions, pending, loading, refresh, addPending }
-        : { balances: null, positions: [], pending: [], loading: false, refresh, addPending },
-    [address, balances, positions, pending, loading, refresh, addPending],
+  // public wallet balances
+  const [wallet, setWallet] = useState<{ usdc: bigint; gas: bigint } | null>(null);
+  useEffect(() => {
+    if (!address || !cfg || !pc) return;
+    let alive = true;
+    const load = () =>
+      Promise.all([pc.readContract({ address: cfg.usdc, abi: erc20Abi, functionName: "balanceOf", args: [address] }), pc.getBalance({ address })])
+        .then(([usdc, gas]) => alive && setWallet({ usdc, gas }))
+        .catch(() => {});
+    void load();
+    const t = window.setInterval(load, 8000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [address, cfg, pc, tick]);
+
+  // the private key: from two signatures of a fixed message. A wallet that signs the same message
+  // the same way every time (RFC 6979) gives the same key on every device.
+  const [opened, setOpened] = useState<{ address: string; keys: Keys } | null>(null);
+  const keys = authenticated && opened && opened.address === address ? opened.keys : null;
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const unlock = useCallback(async () => {
+    if (!address || !chain) return;
+    setUnlocking(true);
+    setUnlockError(null);
+    try {
+      await ready();
+      const wc = await walletOn(chain);
+      const a = await wc.signMessage({ account: wc.account!, message: SIGN_MESSAGE });
+      const b = await wc.signMessage({ account: wc.account!, message: SIGN_MESSAGE });
+      if (a !== b) throw new Error("Your wallet gives a different signature each time, so it cannot hold a private account.");
+      setOpened({ address, keys: keysFromSignature(a) });
+    } catch (e) {
+      setUnlockError((e as Error).message.split("\n")[0]);
+    } finally {
+      setUnlocking(false);
+    }
+  }, [address, chain, walletOn]);
+
+  // a wallet that signs without a prompt (local dev wallet) opens it right away; a real wallet
+  // waits for the user to press "Open private account", so a connect never pops up signatures
+  const tried = useRef<string | null>(null);
+  useEffect(() => {
+    if (!silentSign || !authenticated || !address || !chain || keys || tried.current === address) return;
+    tried.current = address;
+    const id = window.setTimeout(() => void unlock(), 0);
+    return () => window.clearTimeout(id);
+  }, [silentSign, authenticated, address, chain, keys, unlock]);
+
+  // the private account, rebuilt from the scan with this browser's key
+  const feeBps = cfg?.risk.feeBps;
+  const scanner = useMemo(() => (keys && feeBps ? new AccountScanner(keys, BigInt(feeBps)) : null), [keys, feeBps]);
+  const [acctOf, setAcct] = useState<{ scanner: AccountScanner; a: Account } | null>(null);
+  useEffect(() => {
+    if (!scanner || !scan) return;
+    let alive = true;
+    scanner.account(scan).then((a) => alive && setAcct({ scanner, a })).catch((e) => console.error("private account:", e));
+    return () => {
+      alive = false;
+    };
+  }, [scanner, scan]);
+  const acct = acctOf && acctOf.scanner === scanner ? acctOf.a : null;
+
+  const terms = useMemo<Terms | null>(() => {
+    if (!cfg) return null;
+    const tiers = tiersOf(cfg);
+    return {
+      maxLev: Number(tiers.lev0),
+      feeP: Number(cfg.risk.feeBps) / 100,
+      mm: Number(cfg.risk.mmBps) / 10_000,
+      relayOpen: usd6(BigInt(cfg.relayFee.open)),
+      relayWithdraw: usd6(BigInt(cfg.relayFee.withdraw)),
+      tiers,
+    };
+  }, [cfg]);
+
+  const explorerTx = useCallback((hash: string) => (cfg?.explorer ? `${cfg.explorer}${hash}` : null), [cfg]);
+
+  const value = useMemo<Ctx>(
+    () => ({
+      cfg, terms, prices, oi, scan, nodeDown, pc, signer, explorerTx, refresh, unlock, unlocking, unlockError,
+      keys: authenticated ? keys : null,
+      acct: authenticated ? acct : null,
+      wallet: authenticated ? wallet : null,
+    }),
+    [cfg, terms, prices, oi, scan, nodeDown, pc, signer, explorerTx, refresh, unlock, unlocking, unlockError, authenticated, keys, acct, wallet],
   );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <AccountCtx.Provider value={value}>{children}</AccountCtx.Provider>;
 }
+
+export { NODE_URL };
